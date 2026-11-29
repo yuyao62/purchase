@@ -1261,8 +1261,8 @@ tr:nth-child(even) td{background:#f3f4f6}
   }
 
 
-  const apiURL="https://script.google.com/macros/s/AKfycbwjSrdggtvFHhlyFtQQjIQQSdBLlfVkvn8UmxNqSq7Qx6Ks5f-TXc2-KGwpAo4dCEBuGg/exec";
-  const tokenKey="purchase_cloud_session_v1";
+  const apiURL="https://script.google.com/macros/s/AKfycbwY-DjVkEBOWVSE7WI3XM7rHyC_4WyOVSeHVVkW6qS-OohaieKT6eZIwZtZYfbhRFG6rQ/exec";
+  const tokenKey="purchase_cloud_session_v2";
   const maps={stock,notes,nameMap,manual};
   const legacy=Object.fromEntries(Object.entries(maps).map(([t,o])=>[t,JSON.parse(JSON.stringify(o))]));
   for(const o of Object.values(maps)) for(const k of Object.keys(o)) delete o[k];
