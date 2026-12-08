@@ -314,7 +314,7 @@ tr:nth-child(even) td{background:#f3f4f6}
     <div class="table-wrap">
       <table class="drugNoticeTable">
         <thead><tr>
-          <th scope="col">單位</th><th scope="col">藥代</th>
+          <th scope="col">藥代</th>
           <th scope="col" style="width:22%">藥品名稱</th><th scope="col">規格</th>
           <th scope="col">公告數量</th><th scope="col" style="width:13%">效期</th>
           <th scope="col">狀態／原因</th><th scope="col" style="width:20%">備註</th>
@@ -1048,7 +1048,8 @@ tr:nth-child(even) td{background:#f3f4f6}
   // Store each independent notice as one versioned record in the existing cloud notes map.
   const drugNoticePrefix = "notice_drug_v1_";
   const customNoticeReason = "__custom__";
-  const drugNoticeFields = ["unit","code","name","spec","quantity","expiry","reason","memo"];
+  const drugNoticeTableFields = ["code","name","spec","quantity","expiry","reason","memo"];
+  const drugNoticeFields = ["unit",...drugNoticeTableFields];
   let editingDrugNotice = null;
   let drugNoticeSaving = false;
 
@@ -1070,12 +1071,12 @@ tr:nth-child(even) td{background:#f3f4f6}
     const list=getDrugNotices();
     if(!list.length){
       const cell=body.insertRow().insertCell();
-      cell.colSpan=9;
+      cell.colSpan=drugNoticeTableFields.length+1;
       cell.textContent="目前沒有藥品效期與供應公告。";
     }
     for(const [id,item] of list){
       const row=body.insertRow();
-      for(const key of drugNoticeFields) row.insertCell().textContent=item[key] ?? "";
+      for(const key of drugNoticeTableFields) row.insertCell().textContent=item[key] ?? "";
       const actions=row.insertCell();
       for(const [action,label] of [["edit","編輯"],["remove","刪除"]]){
         const button=document.createElement("button");
