@@ -51,6 +51,22 @@ tr:nth-child(even) td{background:#f3f4f6}
 .boxSub{color:#6b7280;font-size:13px;margin:6px 0 10px}
 .box .table-wrap{max-height:70vh;overflow:auto;border-radius:12px}
 .small{font-size:13px;color:#6b7280}
+.announcementContent{max-height:75vh;overflow-y:auto}
+.announcementContent .table-wrap{max-height:none}
+.drugNotices{margin-top:16px;border-top:1px solid #e5e7eb;padding-top:12px}
+.drugNotices h4{margin:0}
+.drugNoticeTable{min-width:800px}
+.drugNoticeTable td{white-space:pre-wrap}
+.drugNoticeTable td:last-child{white-space:normal}
+.drugNoticeTable button{margin:0 4px 4px 0;font-size:14px}
+.drugNoticeForm{padding:10px;background:#f3f4f6;border-radius:10px;margin-bottom:10px}
+.drugNoticeFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.drugNoticeFields label{display:grid;gap:3px;font-size:14px}
+.drugNoticeFields .wide{grid-column:1/-1}
+.drugNoticeForm input,.drugNoticeForm textarea,.drugNotices textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:6px 8px;font-size:16px}
+.drugNotices textarea{resize:vertical}
+#drugNoticeStatus{margin:6px 0;min-height:1.4em}
+#drugNoticeStatus[data-error]{color:#991b1b}
 .buyTable input{width:100%;max-width:9rem;padding:6px 8px;border-radius:8px}
 .buyTable input[aria-invalid="true"]{border-color:#b91c1c}
 .buyTable button{margin-top:5px;padding:5px 9px;font-size:14px}
@@ -212,6 +228,7 @@ tr:nth-child(even) td{background:#f3f4f6}
     </div>
     <button id="close" class="btn3">關閉</button>
   </div>
+  <div class="announcementContent">
   <div class="table-wrap">
     <table class="annTable">
       <thead>
@@ -225,6 +242,49 @@ tr:nth-child(even) td{background:#f3f4f6}
       </thead>
       <tbody id="annBody"></tbody>
     </table>
+  </div>
+  <section class="drugNotices" id="drugNotices" aria-labelledby="drugNoticesTitle">
+    <div class="row">
+      <h4 id="drugNoticesTitle">效期與供應公告</h4>
+      <button id="drugNoticeNew" class="btn2" type="button">新增藥品公告</button>
+    </div>
+    <p class="small">公告數量由公告維護，採購庫存請在採購清單修改。</p>
+    <details id="drugNoticeImport">
+      <summary>貼上多筆藥品公告</summary>
+      <p id="drugNoticeImportHint" class="small">從 Excel 或文字表格貼上八欄，依序為單位、藥代、藥品名稱、規格、數量、效期（YYYY-MM-DD）、狀態／原因、備註。可含標題列。</p>
+      <textarea id="drugNoticePaste" rows="4" aria-label="貼上藥品公告表格" aria-describedby="drugNoticeImportHint"></textarea>
+      <button id="drugNoticeImportSave" type="button">匯入公告</button>
+    </details>
+    <p id="drugNoticeStatus" class="small" role="status"></p>
+    <form id="drugNoticeForm" class="drugNoticeForm" hidden>
+      <div class="drugNoticeFields">
+        <label>單位<input name="unit" maxlength="40" value="藥局"></label>
+        <label>藥代<input name="code" maxlength="40"></label>
+        <label>藥品名稱<input name="name" maxlength="180" required></label>
+        <label>規格<input name="spec" maxlength="80"></label>
+        <label>公告數量<input name="quantity" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>效期<input name="expiry" type="date" min="1900-01-01" max="9999-12-31"></label>
+        <label>狀態／原因<input name="reason" maxlength="100"></label>
+        <label class="wide">備註<textarea name="memo" rows="2" maxlength="500"></textarea></label>
+      </div>
+      <div class="row">
+        <button type="submit">儲存公告</button>
+        <button id="drugNoticeCancel" class="btn3" type="button">取消</button>
+      </div>
+    </form>
+    <div class="table-wrap">
+      <table class="drugNoticeTable">
+        <thead><tr>
+          <th scope="col">單位</th><th scope="col">藥代</th>
+          <th scope="col" style="width:22%">藥品名稱</th><th scope="col">規格</th>
+          <th scope="col">公告數量</th><th scope="col" style="width:13%">效期</th>
+          <th scope="col">狀態／原因</th><th scope="col" style="width:20%">備註</th>
+          <th scope="col" style="width:12%">操作</th>
+        </tr></thead>
+        <tbody id="drugNoticeBody"></tbody>
+      </table>
+    </div>
+  </section>
   </div>
 </div></div>
 
@@ -647,7 +707,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
     renderTable(viewRows);
     renderCounts(viewRows);
-    renderAnnounceBar(viewRows);
+    renderAnnounceBar();
   }
 
   function renderTable(list){
@@ -714,23 +774,22 @@ tr:nth-child(even) td{background:#f3f4f6}
   }
 
   function renderCounts(list){
-    let buy=0, ok=0, ann=0;
+    let buy=0, ok=0;
     list.forEach(r=>{
       const st=getSaved(stock,r,null);
       const u=Number(r.用量||0);
-      if(isAnn(r)) ann++;
       if(st!=null && u>st) buy++;
       else if(st!=null) ok++;
     });
     $("cTotal").textContent=`共 ${list.length}`;
     $("cBuy").textContent=`需採購 ${buy}`;
     $("cOk").textContent=`正常 ${ok}`;
-    $("cAnn").textContent=`公告 ${ann}`;
   }
 
   // ✅ 上方公告：永遠顯示、點了就進公告明細
-  function renderAnnounceBar(list){
-    const n=list.filter(isAnn).length;
+  function renderAnnounceBar(){
+    const n=rows.filter(isAnn).length + getDrugNotices().length;
+    $("cAnn").textContent=`公告 ${n}`;
     $("announceBar").textContent=`📢 公告 ${n} 筆（點我看明細 / 新增）`;
   }
 
@@ -784,7 +843,7 @@ tr:nth-child(even) td{background:#f3f4f6}
     tb.appendChild(addTr);
 
     // --- 清單 ---
-    const list = viewRows.filter(isAnn);
+    const list = rows.filter(isAnn);
     list.forEach((r, idx)=>{
       const code=r.藥代;
       const k=rowKey(r);
@@ -884,7 +943,7 @@ tr:nth-child(even) td{background:#f3f4f6}
       if(e.key==="Enter"){ e.preventDefault(); doAddManual(); }
     });
 
-    closeBtn.onclick = (e)=>{ e.preventDefault(); e.stopPropagation(); $("modal").style.display="none"; };
+    closeBtn.onclick = (e)=>{ e.preventDefault(); e.stopPropagation(); closeModal("modal"); };
 
     tb.querySelectorAll("input[data-name]").forEach(inp=>{
       inp.addEventListener("change", ()=>{
@@ -927,12 +986,206 @@ tr:nth-child(even) td{background:#f3f4f6}
       };
     });
 
+    renderDrugNotices();
     $("modal").style.display="flex";
     setTimeout(()=> addCodeInp?.focus(), 0);
   }
 
+  // Store each independent notice as one versioned record in the existing cloud notes map.
+  const drugNoticePrefix = "notice_drug_v1_";
+  const drugNoticeFields = ["unit","code","name","spec","quantity","expiry","reason","memo"];
+  let editingDrugNotice = null;
+  let drugNoticeSaving = false;
+
+  function getDrugNotices(){
+    return Object.entries(notes).filter(([id])=>id.startsWith(drugNoticePrefix)).flatMap(([id,value])=>{
+      try{
+        const item=JSON.parse(value);
+        return item && typeof item.name==="string" ? [[id,item]] : [];
+      }catch{
+        return [];
+      }
+    }).sort(([,a],[,b])=>(a.expiry || "9999").localeCompare(b.expiry || "9999") ||
+      a.name.localeCompare(b.name,"zh-Hant"));
+  }
+
+  function renderDrugNotices(){
+    const body=$("drugNoticeBody");
+    body.replaceChildren();
+    const list=getDrugNotices();
+    if(!list.length){
+      const cell=body.insertRow().insertCell();
+      cell.colSpan=9;
+      cell.textContent="目前沒有藥品效期與供應公告。";
+    }
+    for(const [id,item] of list){
+      const row=body.insertRow();
+      for(const key of drugNoticeFields) row.insertCell().textContent=item[key] ?? "";
+      const actions=row.insertCell();
+      for(const [action,label] of [["edit","編輯"],["remove","刪除"]]){
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="btn3";
+        button.dataset.action=action;
+        button.dataset.id=id;
+        button.textContent=label;
+        button.setAttribute("aria-label",label+" "+item.name);
+        actions.append(button);
+      }
+    }
+  }
+
+  function setDrugNoticeMessage(message,error=false){
+    const statusEl=$("drugNoticeStatus");
+    statusEl.textContent=message;
+    statusEl.toggleAttribute("data-error",error);
+  }
+
+  function showDrugNoticeForm(id,item){
+    const form=$("drugNoticeForm");
+    editingDrugNotice=id;
+    form.reset();
+    if(item){
+      for(const key of drugNoticeFields) form.elements[key].value=item[key] ?? "";
+    }
+    form.hidden=false;
+    form.scrollIntoView({block:"nearest"});
+    form.elements.name.focus();
+  }
+
+  function normalizeDrugNotice(values){
+    const item=Object.fromEntries(drugNoticeFields.map(key=>[key,String(values[key] ?? "").trim()]));
+    if(!item.name) throw Error("請填入藥品名稱。");
+    for(const [key,max] of Object.entries({unit:40,code:40,name:180,spec:80,reason:100,memo:500})){
+      if(item[key].length>max) throw Error("藥品公告的欄位內容過長。");
+    }
+    if(item.quantity && (!/^[0-9]+$/.test(item.quantity) || !Number.isSafeInteger(Number(item.quantity)))){
+      throw Error("數量請填非負整數。");
+    }
+    item.quantity=item.quantity==="" ? null : Number(item.quantity);
+    if(item.expiry){
+      const date=new Date(item.expiry+"T00:00:00Z");
+      if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(item.expiry) || item.expiry<"1900-01-01" ||
+         !Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==item.expiry){
+        throw Error("效期請填有效的 YYYY-MM-DD 日期。");
+      }
+    }
+    return item;
+  }
+
+  function parseDrugNoticePaste(text){
+    const lines=text.replace(/\r\n?/g,"\n").split("\n");
+    const entries=[];
+    for(const [index,line] of lines.entries()){
+      if(!line.trim()) continue;
+      const fields=line.split("\t");
+      if(!entries.length && fields[0].trim()==="單位" && fields[1]?.trim()==="藥代") continue;
+      if(fields.length!==8) throw Error("第 "+(index+1)+" 列需要八欄，請用 Tab 分隔。");
+      try{
+        entries.push(normalizeDrugNotice(Object.fromEntries(drugNoticeFields.map((key,i)=>[key,fields[i]]))));
+      }catch(error){
+        throw Error("第 "+(index+1)+" 列："+error.message);
+      }
+    }
+    if(!entries.length) throw Error("請貼上至少一筆藥品公告。");
+    return entries;
+  }
+
+  function drugNoticeIdentity(item){
+    const name=normCode(item.code) || normCode(item.name);
+    return JSON.stringify([normCode(item.unit),name,item.expiry || ""]);
+  }
+
+  async function importDrugNoticeId(identity){
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identity));
+    const hex=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+    return drugNoticePrefix+hex;
+  }
+
+  async function saveDrugNotice(id,item){
+    const saved=await saveCloud("notes",[id,item===null ? null : JSON.stringify(item)]);
+    if(!saved) throw Error("雲端未確認儲存，請查看登入區的同步狀態。");
+    if(item===null) delete notes[id];
+    else notes[id]=JSON.stringify(item);
+    renderAnnounceBar();
+    renderDrugNotices();
+  }
+
+  async function runDrugNoticeChange(change){
+    if(drugNoticeSaving || !ready || failed) return;
+    drugNoticeSaving=true;
+    $("drugNotices").inert=true;
+    setDrugNoticeMessage("儲存中…");
+    try{
+      await change();
+    }catch(error){
+      setDrugNoticeMessage(error.message,true);
+    }finally{
+      $("drugNotices").inert=false;
+      drugNoticeSaving=false;
+    }
+  }
+
+  function bindDrugNoticeEvents(){
+    const form=$("drugNoticeForm");
+    $("drugNoticeNew").onclick=()=>showDrugNoticeForm(null,null);
+    $("drugNoticeCancel").onclick=()=>{form.hidden=true;};
+    form.onsubmit=event=>{
+      event.preventDefault();
+      runDrugNoticeChange(async()=>{
+        const item=normalizeDrugNotice(Object.fromEntries(new FormData(form)));
+        const id=editingDrugNotice || drugNoticePrefix+crypto.randomUUID();
+        await saveDrugNotice(id,item);
+        form.hidden=true;
+        setDrugNoticeMessage("公告已儲存並同步。");
+      });
+    };
+    $("drugNoticeBody").onclick=event=>{
+      const button=event.target.closest("button[data-id]");
+      if(!button) return;
+      const {id,action}=button.dataset;
+      const item=getDrugNotices().find(([key])=>key===id)?.[1];
+      if(!item) return;
+      if(action==="edit") showDrugNoticeForm(id,item);
+      else if(confirm("確定刪除公告「"+item.name+"」？")){
+        runDrugNoticeChange(async()=>{
+          await saveDrugNotice(id,null);
+          if(editingDrugNotice===id) form.hidden=true;
+          setDrugNoticeMessage("公告已刪除並同步。");
+        });
+      }
+    };
+    $("drugNoticeImportSave").onclick=()=>{
+      runDrugNoticeChange(async()=>{
+        const paste=$("drugNoticePaste");
+        const entries=parseDrugNoticePaste(paste.value);
+        const existing=new Set(getDrugNotices().map(([,item])=>drugNoticeIdentity(item)));
+        let added=0;
+        let skipped=0;
+        for(const item of entries){
+          const identity=drugNoticeIdentity(item);
+          if(existing.has(identity)){
+            skipped++;
+            continue;
+          }
+          const id=await importDrugNoticeId(identity);
+          if(Object.hasOwn(baseline.notes,id) && baseline.notes[id].value!==null){
+            skipped++;
+            continue;
+          }
+          await saveDrugNotice(id,item);
+          existing.add(identity);
+          added++;
+        }
+        paste.value="";
+        $("drugNoticeImport").open=false;
+        setDrugNoticeMessage("已匯入 "+added+" 筆公告。"+(skipped ? "跳過 "+skipped+" 筆重複公告。" : ""));
+      });
+    };
+  }
+
   function closeModal(id){
-    if(id==="buyModal" && buySaving) return;
+    if((id==="buyModal" && buySaving) || (id==="modal" && drugNoticeSaving)) return;
     $(id).style.display="none";
   }
 
@@ -1323,6 +1576,7 @@ tr:nth-child(even) td{background:#f3f4f6}
       openAnnModal();
     };
 
+    bindDrugNoticeEvents();
     $("close").onclick=()=>closeModal("modal");
     $("buyClose").onclick=()=>closeModal("buyModal");
     $("vClose").onclick=()=>closeModal("vModal");
