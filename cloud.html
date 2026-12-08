@@ -9,6 +9,11 @@
 html,body{max-width:100%;overflow-x:hidden;margin:0;background:#f3f4f6;color:#111827;font-size:16px}
 *{box-sizing:border-box;max-width:100%}
 .app{width:min(1100px,100%);margin:12px auto;background:#fff;padding:14px;border-radius:16px;box-shadow:0 10px 22px rgba(0,0,0,.10)}
+.cloudHeader{max-width:1100px;margin:12px auto;padding:12px;background:#fff;border-radius:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cloudHeader > div{min-width:0}
+.purchaseQr{flex:none;margin:0;text-align:center;color:#374151;font-size:12px;line-height:1.4}
+.purchaseQr img{display:block;width:123px;height:auto;margin:0 auto;image-rendering:pixelated}
+@media(max-width:520px){.purchaseQr img{width:82px}}
 h1{margin:0 0 6px;text-align:center}
 .sub{color:#6b7280;text-align:center;font-size:13px;margin:0 0 10px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
@@ -57,7 +62,8 @@ tr:nth-child(even) td{background:#f3f4f6}
 .announcementContent .table-wrap{max-height:none}
 .announcementsPage .app,
 .announcementsPage #cloudPassword,
-.announcementsPage #cloudLogin{display:none}
+.announcementsPage #cloudLogin,
+.announcementsPage .purchaseQr{display:none}
 .announcementsPage #modal{position:static;background:none;padding:0 12px 12px}
 .announcementsPage #modal .box{width:min(1100px,100%);box-shadow:0 4px 14px rgba(0,0,0,.10)}
 .announcementsPage .announcementContent{max-height:none;overflow:visible}
@@ -178,17 +184,23 @@ tr:nth-child(even) td{background:#f3f4f6}
 </head>
 
 <body>
-<section style="max-width:1100px;margin:12px auto;padding:12px;background:white;border-radius:12px">
-  <strong>採購雲端同步｜測試版</strong> <span id="cloudStatus" role="status">正在檢查登入…</span>
-  <div class="row">
-    <input id="cloudPassword" type="password" placeholder="藥局共用密碼" autocomplete="current-password">
-    <button id="cloudLogin" type="button">登入</button>
-    <a id="cloudMainLogin" href="cloud.html?afterLogin=announcements" hidden>前往採購主頁登入</a>
-    <button id="cloudAnnouncementRetry" type="button" hidden>重試公告連線</button>
-    <button id="cloudLogout" type="button" hidden>登出</button>
-    <button id="cloudImport" type="button" hidden>匯入此裝置舊紀錄</button>
+<section class="cloudHeader">
+  <div>
+    <strong>採購雲端同步｜測試版</strong> <span id="cloudStatus" role="status">正在檢查登入…</span>
+    <div class="row">
+      <input id="cloudPassword" type="password" placeholder="藥局共用密碼" autocomplete="current-password">
+      <button id="cloudLogin" type="button">登入</button>
+      <a id="cloudMainLogin" href="cloud.html?afterLogin=announcements" hidden>前往採購主頁登入</a>
+      <button id="cloudAnnouncementRetry" type="button" hidden>重試公告連線</button>
+      <button id="cloudLogout" type="button" hidden>登出</button>
+      <button id="cloudImport" type="button" hidden>匯入此裝置舊紀錄</button>
+    </div>
+    <small>舊版紀錄不會被覆寫。請先使用非重要資料測試。</small>
   </div>
-  <small>舊版紀錄不會被覆寫。請先使用非重要資料測試。</small>
+  <figure class="purchaseQr">
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAAB20lEQVR42u2awQ7jOAxDycX8/y+/OUiyPdhL1DMDNE1rnh4kU5Jj9PH6T1FGGWWUUd7rjyS5njFGVn0kmVkJzw3PpieJYouNDM9KeG6Utp9AtZBdv3ollH5Qgk1nujh4Q2mb77pxKWEZYULpZ5703VhIdTdnJTxXPGffpF2+vd48KR+eX65/s7pR/j/Zw3NVf04cYtG/qvakEYfn1o8YhJbruYO0a/vw/HYBZTsI9aMAVTHPEYXn9/3T18grHH0aJZR8XytByHI1Qz6VEj4hGkpLfx9vnyae3kOzf66VHm+vHbQT/FpSKO2VFsiW4HCc6Mx8ad0fUTcec8KSz7/h+V1Jd+tutNjWzD/piV14LvzotEfiGdIh3+4zPBf5PlXo1Egyj+Eni3f9UTVHc9NpjDhtU/qj5TxkSqT7rePtqT/X85A618TnZHPG9GP84blS1mmm5T6AO838HTCF0md/d/eYPae7i806UfdD/34M3hOwnqFo4nPpR5P0TfNOQZ4jufD87kfjQeVJNQvpMK2zj/Bc+vu07NPJz9nHHdKH5w/KcSffEn9evAmlRXzq9O/l8AX0GZOE54onT4B63lWEx6zCc1V/VnhSZ8XXiR7U4bmuP0MpyiijjPKz8i+Q2QR7+XeEMAAAAABJRU5ErkJggg==" width="328" height="328" alt="採購雲端版首頁的 QR Code">
+    <figcaption>手機開啟採購頁</figcaption>
+  </figure>
 </section>
 <div class="app">
   <h1>藥品採購查詢系統</h1>
