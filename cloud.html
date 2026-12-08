@@ -33,6 +33,8 @@ tr:nth-child(even) td{background:#f3f4f6}
 /* ✅ 上方公告條：永遠顯示、可點進公告明細 */
 .announceBar{
   display:block;
+  width:100%;
+  text-align:left;
   margin:8px 0;
   padding:10px 14px;
   border-radius:14px;
@@ -53,6 +55,10 @@ tr:nth-child(even) td{background:#f3f4f6}
 .small{font-size:13px;color:#6b7280}
 .announcementContent{max-height:75vh;overflow-y:auto}
 .announcementContent .table-wrap{max-height:none}
+.announcementsPage .app{display:none}
+.announcementsPage #modal{position:static;background:none;padding:0 12px 12px}
+.announcementsPage #modal .box{width:min(1100px,100%);box-shadow:0 4px 14px rgba(0,0,0,.10)}
+.announcementsPage .announcementContent{max-height:none;overflow:visible}
 .drugNotices{margin-top:16px;border-top:1px solid #e5e7eb;padding-top:12px}
 .drugNotices h4{margin:0}
 .drugNoticeTable{min-width:800px}
@@ -167,7 +173,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   <div class="sub" id="loadInfo" style="font-weight:900;color:#374151"></div>
 
   <!-- ✅ 直接點上方公告進入公告明細 -->
-  <div id="announceBar" class="announceBar"></div>
+  <button id="announceBar" class="announceBar" type="button"></button>
 
   <div class="row">
     <label>年份</label><select id="year"></select>
@@ -346,6 +352,12 @@ tr:nth-child(even) td{background:#f3f4f6}
 <script>
 (()=> {
   const $ = (id)=>document.getElementById(id);
+  const announcementsPage = new URLSearchParams(location.search).get("view")==="announcements";
+  let announcementWindow = null;
+  if(announcementsPage){
+    document.body.classList.add("announcementsPage");
+    document.title="公告明細｜藥品採購查詢系統";
+  }
 
   // localStorage keys
   const STOCK="drug_stock_v1",
@@ -790,7 +802,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   function renderAnnounceBar(){
     const n=rows.filter(isAnn).length + getDrugNotices().length;
     $("cAnn").textContent=`公告 ${n}`;
-    $("announceBar").textContent=`📢 公告 ${n} 筆（點我看明細 / 新增）`;
+    $("announceBar").textContent=`📢 公告 ${n} 筆（開啟公告視窗）`;
   }
 
   // ✅ 刪除公告：只移除「手動公告」標記（庫存/備註保留）
@@ -804,6 +816,15 @@ tr:nth-child(even) td{background:#f3f4f6}
   }
 
   // ✅ 公告明細：最上方新增列＝輸入藥代後顯示：藥代 + 藥品(10碼) + 庫存 + 備註
+  function openAnnouncementWindow(){
+    if(announcementWindow && !announcementWindow.closed){
+      announcementWindow.focus();
+      return;
+    }
+    announcementWindow=window.open("cloud.html?view=announcements","purchaseAnnouncements","popup,width=1120,height=820");
+    if(!announcementWindow) openAnnModal();
+  }
+
   function openAnnModal(){
     $("annRule").textContent = "公告清單（手動公告；不受月份切換影響）";
 
@@ -988,7 +1009,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
     renderDrugNotices();
     $("modal").style.display="flex";
-    setTimeout(()=> addCodeInp?.focus(), 0);
+    if(!announcementsPage) setTimeout(()=>addCodeInp.focus(),0);
   }
 
   // Store each independent notice as one versioned record in the existing cloud notes map.
@@ -1186,6 +1207,12 @@ tr:nth-child(even) td{background:#f3f4f6}
 
   function closeModal(id){
     if((id==="buyModal" && buySaving) || (id==="modal" && drugNoticeSaving)) return;
+    if(id==="modal" && announcementsPage){
+      if(pending){alert("請等待儲存完成");return;}
+      if(window.opener) window.close();
+      else location.replace("cloud.html");
+      return;
+    }
     $(id).style.display="none";
   }
 
@@ -1571,10 +1598,7 @@ tr:nth-child(even) td{background:#f3f4f6}
       toggleAdmin();
     };
 
-    $("announceBar").onclick = (e)=>{
-      e.preventDefault(); e.stopPropagation();
-      openAnnModal();
-    };
+    $("announceBar").onclick=openAnnouncementWindow;
 
     bindDrugNoticeEvents();
     $("close").onclick=()=>closeModal("modal");
@@ -1625,6 +1649,7 @@ tr:nth-child(even) td{background:#f3f4f6}
       for(const [k,rec] of Object.entries(next[t])) if(rec.value!==null||t==="stock") o[k]=rec.value;
     }
     applyFilters();
+    if(announcementsPage) openAnnModal();
   }
   function setLocked(locked){document.querySelector(".app").inert=locked;for(const id of ["modal","buyBody","vModal"]) $(id).inert=locked;}
   async function refresh(force=false){
@@ -1684,7 +1709,7 @@ tr:nth-child(even) td{background:#f3f4f6}
       }
       const next=readRecords((await api({action:"load",token})).records);
       ready=true;failed=false;applyRemote(next);setLocked(false);
-      $("cloudPassword").hidden=true;$("cloudLogin").hidden=true;$("cloudLogout").hidden=false;$("cloudImport").hidden=false;
+      $("cloudPassword").hidden=true;$("cloudLogin").hidden=true;$("cloudLogout").hidden=false;$("cloudImport").hidden=announcementsPage;
       status("雲端已同步");
     }catch(e){token="";localStorage.removeItem(tokenKey);status("連線失敗："+e.message);$("cloudPassword").hidden=false;$("cloudLogin").hidden=false;}
   }
@@ -1707,6 +1732,10 @@ tr:nth-child(even) td{background:#f3f4f6}
   $("cloudImport").onclick=importLegacy;
   $("cloudPassword").onkeydown=e=>{if(e.key==="Enter")connect();};
   window.addEventListener("beforeunload",e=>{if(pending){e.preventDefault();e.returnValue="";}});
+  window.addEventListener("storage",event=>{
+    if(event.key===tokenKey && !event.newValue && token) location.reload();
+  });
+  if(!announcementsPage) window.addEventListener("focus",()=>refresh());
   setInterval(refresh,15000);
 
   // ✅ 啟動：先讀 index → 再初始化 → 再載入資料
