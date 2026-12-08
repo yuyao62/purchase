@@ -69,7 +69,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 .drugNoticeFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .drugNoticeFields label{display:grid;gap:3px;font-size:14px}
 .drugNoticeFields .wide{grid-column:1/-1}
-.drugNoticeForm input,.drugNoticeForm textarea,.drugNotices textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:6px 8px;font-size:16px}
+.drugNoticeForm input,.drugNoticeForm select,.drugNoticeForm textarea,.drugNotices textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:6px 8px;font-size:16px}
 .drugNotices textarea{resize:vertical}
 #drugNoticeStatus{margin:6px 0;min-height:1.4em}
 #drugNoticeStatus[data-error]{color:#991b1b}
@@ -270,7 +270,23 @@ tr:nth-child(even) td{background:#f3f4f6}
         <label>規格<input name="spec" maxlength="80"></label>
         <label>公告數量<input name="quantity" type="number" min="0" step="1" inputmode="numeric"></label>
         <label>效期<input name="expiry" type="date" min="1900-01-01" max="9999-12-31"></label>
-        <label>狀態／原因<input name="reason" maxlength="100"></label>
+        <label>狀態／原因
+          <select name="reason">
+            <option value="">請選擇</option>
+            <option>正常</option>
+            <option>近效</option>
+            <option>已過期</option>
+            <option>缺藥</option>
+            <option>缺藥中</option>
+            <option>廠商缺貨</option>
+            <option>暫停使用</option>
+            <option>恢復供應</option>
+            <option value="__custom__">其他（自行輸入）</option>
+          </select>
+        </label>
+        <div id="drugNoticeCustomReason" hidden>
+          <label>自訂原因<input name="customReason" maxlength="100" required disabled></label>
+        </div>
         <label class="wide">備註<textarea name="memo" rows="2" maxlength="500"></textarea></label>
       </div>
       <div class="row">
@@ -1014,6 +1030,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
   // Store each independent notice as one versioned record in the existing cloud notes map.
   const drugNoticePrefix = "notice_drug_v1_";
+  const customNoticeReason = "__custom__";
   const drugNoticeFields = ["unit","code","name","spec","quantity","expiry","reason","memo"];
   let editingDrugNotice = null;
   let drugNoticeSaving = false;
@@ -1062,13 +1079,28 @@ tr:nth-child(even) td{background:#f3f4f6}
     statusEl.toggleAttribute("data-error",error);
   }
 
+  function toggleCustomNoticeReason(form){
+    const show=form.elements.reason.value===customNoticeReason;
+    $("drugNoticeCustomReason").hidden=!show;
+    form.elements.customReason.disabled=!show;
+  }
+
   function showDrugNoticeForm(id,item){
     const form=$("drugNoticeForm");
     editingDrugNotice=id;
     form.reset();
     if(item){
       for(const key of drugNoticeFields) form.elements[key].value=item[key] ?? "";
+      const reason=item.reason ?? "";
+      const select=form.elements.reason;
+      const isPreset=reason!==customNoticeReason &&
+        Array.from(select.options).some(option=>option.value===reason);
+      if(!isPreset){
+        select.value=customNoticeReason;
+        form.elements.customReason.value=reason;
+      }
     }
+    toggleCustomNoticeReason(form);
     form.hidden=false;
     form.scrollIntoView({block:"nearest"});
     form.elements.name.focus();
@@ -1151,10 +1183,16 @@ tr:nth-child(even) td{background:#f3f4f6}
     const form=$("drugNoticeForm");
     $("drugNoticeNew").onclick=()=>showDrugNoticeForm(null,null);
     $("drugNoticeCancel").onclick=()=>{form.hidden=true;};
+    form.elements.reason.onchange=()=>toggleCustomNoticeReason(form);
     form.onsubmit=event=>{
       event.preventDefault();
       runDrugNoticeChange(async()=>{
-        const item=normalizeDrugNotice(Object.fromEntries(new FormData(form)));
+        const values=Object.fromEntries(new FormData(form));
+        if(values.reason===customNoticeReason){
+          values.reason=values.customReason?.trim();
+          if(!values.reason) throw Error("請填入自訂原因。");
+        }
+        const item=normalizeDrugNotice(values);
         const id=editingDrugNotice || drugNoticePrefix+crypto.randomUUID();
         await saveDrugNotice(id,item);
         form.hidden=true;
