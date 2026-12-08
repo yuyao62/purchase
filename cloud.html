@@ -51,6 +51,19 @@ tr:nth-child(even) td{background:#f3f4f6}
 .boxSub{color:#6b7280;font-size:13px;margin:6px 0 10px}
 .box .table-wrap{max-height:70vh;overflow:auto;border-radius:12px}
 .small{font-size:13px;color:#6b7280}
+.buyTable input{width:100%;max-width:9rem;padding:6px 8px;border-radius:8px}
+.buyTable input[aria-invalid="true"]{border-color:#b91c1c}
+.buyTable button{margin-top:5px;padding:5px 9px;font-size:14px}
+.buyStatus{display:block;min-height:1.4em;margin:0 0 8px;color:#374151}
+@media(max-width:600px){
+  .buyTable,.buyTable tbody{display:block}
+  .buyTable thead{display:none}
+  .buyTable tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);padding:6px 2px}
+  .buyTable td{padding:5px 6px}
+  .buyTable td::before{content:attr(data-label);display:block;font-size:12px;font-weight:900;color:#6b7280}
+  .buyTable td:nth-child(2){grid-column:span 2}
+  .buyTable td:nth-child(3),.buyTable td:nth-child(7),.buyTable .buyEmpty{grid-column:1/-1}
+}
 
 /* ============================
    ✅ 手機：主清單「一品項一行」
@@ -220,12 +233,13 @@ tr:nth-child(even) td{background:#f3f4f6}
   <div class="boxHead">
     <div>
       <h3>需採購清單</h3>
-      <div class="boxSub">每種藥代一行（庫存 < 用量）</div>
+      <div class="boxSub">輸入實際庫存，建議採購量會立即重算。按「儲存」後同步到其他裝置。</div>
     </div>
     <button id="buyClose" class="btn3">關閉</button>
   </div>
+  <div id="buyStatus" class="small buyStatus" role="status"></div>
   <div class="table-wrap">
-    <table class="annTable">
+    <table class="buyTable" role="table">
       <thead>
         <tr>
           <th>藥代</th>
@@ -917,45 +931,110 @@ tr:nth-child(even) td{background:#f3f4f6}
     setTimeout(()=> addCodeInp?.focus(), 0);
   }
 
-  function closeModal(id){ $(id).style.display="none"; }
+  function closeModal(id){
+    if(id==="buyModal" && buySaving) return;
+    $(id).style.display="none";
+  }
 
-  // ✅ 需採購清單
+  let buySaving=false;
+  const purchaseQuantity=(usage,stockCount)=>Math.max(0,Math.ceil(usage-stockCount));
+
+  function showEmptyBuyList(){
+    if(!$("buyBody").children.length){
+      $("buyBody").innerHTML='<tr><td class="buyEmpty" colspan="7">目前無需採購的品項</td></tr>';
+    }
+  }
+
   function openBuyModal(){
-    const tb=$("buyBody"); tb.innerHTML="";
+    const tb=$("buyBody");
+    tb.innerHTML="";
+    $("buyStatus").textContent="";
 
-    const list = viewRows
-      .map(r=>{
-        const u = Number(r.用量||0);
-        const st = getSaved(stock,r,null);
-        const showName = getSaved(nameMap,r,null) ?? r.藥品;
-        return {r,u,st,showName};
-      })
-      .filter(x => x.st!=null && x.u>0 && Number(x.st) < x.u);
+    const list=viewRows
+      .map(r=>({r,u:Number(r.用量||0),st:getSaved(stock,r,null)}))
+      .filter(({u,st})=>st!=null && u>0 && Number(st)<u)
+      .sort((a,b)=>(b.u-Number(b.st))-(a.u-Number(a.st)));
 
-    list.sort((a,b)=> (b.u-Number(b.st)) - (a.u-Number(a.st)));
-
-    list.forEach(x=>{
-      const code=x.r.藥代;
-      const k=rowKey(x.r);
-      const u=Math.round(x.u*100)/100;
-      const st=Number(x.st);
-      const gap = Math.max(0, x.u - st);
-      const suggest = Math.ceil(gap);
-      const note = getSaved(notes,x.r,"") ?? "";
+    for(const {r,u,st} of list){
+      const code=String(r.藥代||"");
+      const key=rowKey(r);
+      const nhCode=String(r.健保碼||"");
+      const name=getSaved(nameMap,r,null)??r.藥品;
+      const note=getSaved(notes,r,"")??"";
+      let savedStock=Number(st);
 
       const tr=document.createElement("tr");
       tr.innerHTML=`
-        <td>${code}</td>
-        <td>${x.r.健保碼 || ""}</td>
-        <td>${esc(x.showName)}</td>
-        <td>${u}</td>
-        <td>${st}</td>
-        <td>${suggest}</td>
-        <td>${esc(note)}</td>
+        <td data-label="藥代">${esc(code)}</td>
+        <td data-label="健保碼">${esc(nhCode)}</td>
+        <td data-label="藥品">${esc(name)}</td>
+        <td data-label="用量">${Math.round(u*100)/100}</td>
+        <td data-label="庫存">
+          <form class="buyStockForm">
+            <input type="text" inputmode="numeric" value="${savedStock}" aria-label="${esc(code+" "+nhCode+" 庫存")}">
+            <button type="submit" class="btn4" disabled>儲存</button>
+          </form>
+        </td>
+        <td class="buyQuantity" data-label="建議採購">${purchaseQuantity(u,savedStock)}</td>
+        <td data-label="備註">${esc(note)}</td>
       `;
-      tb.appendChild(tr);
-    });
+      const input=tr.querySelector("input");
+      const button=tr.querySelector("button");
+      const quantity=tr.querySelector(".buyQuantity");
+      const readStock=()=>{
+        const value=input.value.trim();
+        const count=Number(value);
+        return /^\d+$/.test(value) && Number.isSafeInteger(count) ? count : null;
+      };
 
+      function updatePreview(){
+        const count=readStock();
+        input.setAttribute("aria-invalid",String(count===null));
+        quantity.textContent=count===null?"—":purchaseQuantity(u,count);
+        button.disabled=count===null || count===savedStock;
+      }
+      input.oninput=updatePreview;
+
+      tr.querySelector("form").onsubmit=async event=>{
+        event.preventDefault();
+        const count=readStock();
+        if(buySaving || failed || count===null || count===savedStock) return;
+        if(!valid("stock",key,count)){
+          $("buyStatus").textContent=code+" 的藥代或健保碼格式無法儲存。";
+          return;
+        }
+
+        buySaving=true;
+        tb.inert=true;
+        $("buyClose").disabled=true;
+        $("buyStatus").textContent=code+" 儲存中…";
+        try{
+          if(!await saveCloud("stock",[key,count])){
+            $("buyStatus").textContent=code+" 未儲存，請重新整理後確認雲端庫存。";
+            return;
+          }
+          stock[key]=count;
+          savedStock=count;
+          input.value=String(count);
+          applyFilters();
+          if(purchaseQuantity(u,count)===0){
+            tr.remove();
+            showEmptyBuyList();
+            $("buyStatus").textContent=code+" 庫存已同步，已從需採購清單移除。";
+          }else{
+            updatePreview();
+            $("buyStatus").textContent=code+" 庫存已同步。";
+          }
+        }finally{
+          buySaving=false;
+          tb.inert=failed;
+          $("buyClose").disabled=false;
+        }
+      };
+      tb.appendChild(tr);
+    }
+
+    showEmptyBuyList();
     $("buyModal").style.display="flex";
   }
 
@@ -1293,7 +1372,7 @@ tr:nth-child(even) td{background:#f3f4f6}
     }
     applyFilters();
   }
-  function setLocked(locked){document.querySelector(".app").inert=locked;for(const id of ["modal","buyModal","vModal"]) $(id).inert=locked;}
+  function setLocked(locked){document.querySelector(".app").inert=locked;for(const id of ["modal","buyBody","vModal"]) $(id).inert=locked;}
   async function refresh(force=false){
     if(!ready||busy||pending||failed)return;
     if(!force&&(document.hidden||document.activeElement?.matches("input,textarea,select")||["modal","buyModal","vModal"].some(id=>$(id).style.display==="flex")))return;
@@ -1305,21 +1384,25 @@ tr:nth-child(even) td{background:#f3f4f6}
     }catch(e){status("讀取失敗："+e.message);}
     finally{busy=false;}
   }
-  function saveCloud(t){
+  function saveCloud(t,record){
     if(!ready||failed)return;
-    const o=maps[t];
-    const old=baseline[t]||{};
     const changes=[];
-    for(const k of new Set([...Object.keys(o),...Object.keys(old)])){
-      const v=Object.hasOwn(o,k)?o[k]:null;
-      if(!valid(t,k,v)){status("資料格式不支援，未儲存："+k);continue;}
-      if(JSON.stringify(v)!==JSON.stringify(old[k]?.value??null)||(!old[k]&&Object.hasOwn(o,k)))changes.push([k,v]);
+    if(record){
+      changes.push(record);
+    }else{
+      const o=maps[t];
+      const old=baseline[t]||{};
+      for(const k of new Set([...Object.keys(o),...Object.keys(old)])){
+        const v=Object.hasOwn(o,k)?o[k]:null;
+        if(!valid(t,k,v)){status("資料格式不支援，未儲存："+k);continue;}
+        if(JSON.stringify(v)!==JSON.stringify(old[k]?.value??null)||(!old[k]&&Object.hasOwn(o,k)))changes.push([k,v]);
+      }
     }
     if(!changes.length)return;
     pending++;
     status("儲存中…");
     queue=queue.then(async()=>{
-      if(failed)return;
+      if(failed)return false;
       for(const [k,v] of changes){
         const rec=baseline[t][k];
         if(rec&&JSON.stringify(rec.value)===JSON.stringify(v))continue;
@@ -1327,11 +1410,14 @@ tr:nth-child(even) td{background:#f3f4f6}
         baseline[t][k]={value:v,version:j.version};
       }
       status("雲端已儲存 "+new Date().toLocaleTimeString());
+      return true;
     }).catch(e=>{
       failed=true;status("未儲存："+e.message+"；請保留畫面並記下變更，再重新登入同步。");
       setLocked(true);
       alert("雲端儲存失敗："+e.message+"。請記下尚未儲存的變更，重新登入後再輸入。");
+      return false;
     }).finally(()=>pending--);
+    return queue;
   }
   async function connect(){
     setLocked(true);status("連線中…");
