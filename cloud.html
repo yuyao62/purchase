@@ -55,7 +55,9 @@ tr:nth-child(even) td{background:#f3f4f6}
 .small{font-size:13px;color:#6b7280}
 .announcementContent{max-height:75vh;overflow-y:auto}
 .announcementContent .table-wrap{max-height:none}
-.announcementsPage .app{display:none}
+.announcementsPage .app,
+.announcementsPage #cloudPassword,
+.announcementsPage #cloudLogin{display:none}
 .announcementsPage #modal{position:static;background:none;padding:0 12px 12px}
 .announcementsPage #modal .box{width:min(1100px,100%);box-shadow:0 4px 14px rgba(0,0,0,.10)}
 .announcementsPage .announcementContent{max-height:none;overflow:visible}
@@ -175,7 +177,19 @@ tr:nth-child(even) td{background:#f3f4f6}
 </style>
 </head>
 
-<body><section style="max-width:1100px;margin:12px auto;padding:12px;background:white;border-radius:12px"><strong>採購雲端同步｜測試版</strong> <span id="cloudStatus" role="status">請登入</span><div class="row"><input id="cloudPassword" type="password" placeholder="藥局共用密碼" autocomplete="current-password"><button id="cloudLogin">登入</button><button id="cloudLogout" hidden>登出</button><button id="cloudImport" hidden>匯入此裝置舊紀錄</button></div><small>舊版紀錄不會被覆寫。請先使用非重要資料測試。</small></section>
+<body>
+<section style="max-width:1100px;margin:12px auto;padding:12px;background:white;border-radius:12px">
+  <strong>採購雲端同步｜測試版</strong> <span id="cloudStatus" role="status">正在檢查登入…</span>
+  <div class="row">
+    <input id="cloudPassword" type="password" placeholder="藥局共用密碼" autocomplete="current-password">
+    <button id="cloudLogin" type="button">登入</button>
+    <a id="cloudMainLogin" href="cloud.html?afterLogin=announcements" hidden>前往採購主頁登入</a>
+    <button id="cloudAnnouncementRetry" type="button" hidden>重試公告連線</button>
+    <button id="cloudLogout" type="button" hidden>登出</button>
+    <button id="cloudImport" type="button" hidden>匯入此裝置舊紀錄</button>
+  </div>
+  <small>舊版紀錄不會被覆寫。請先使用非重要資料測試。</small>
+</section>
 <div class="app">
   <h1>藥品採購查詢系統</h1>
   <div class="sub">每月一檔 inventory_YYYY_MM.json（單月為主，支援進階多月）</div>
@@ -385,7 +399,9 @@ tr:nth-child(even) td{background:#f3f4f6}
 <script>
 (()=> {
   const $ = (id)=>document.getElementById(id);
-  const announcementsPage = new URLSearchParams(location.search).get("view")==="announcements";
+  const pageParams = new URLSearchParams(location.search);
+  const announcementsPage = pageParams.get("view")==="announcements";
+  const returnToAnnouncements = pageParams.get("afterLogin")==="announcements";
   let announcementWindow = null;
   if(announcementsPage){
     document.body.classList.add("announcementsPage");
@@ -1771,7 +1787,22 @@ tr:nth-child(even) td{background:#f3f4f6}
     }).finally(()=>pending--);
     return queue;
   }
+  function showAnnouncementConnection(message,retry=false){
+    status(message);
+    $("cloudMainLogin").hidden=false;
+    $("cloudAnnouncementRetry").hidden=!retry;
+  }
+
   async function connect(){
+    if(announcementsPage){
+      token=localStorage.getItem(tokenKey)||"";
+      if(!token){
+        showAnnouncementConnection("請先在採購主頁登入。");
+        return;
+      }
+      $("cloudMainLogin").hidden=true;
+      $("cloudAnnouncementRetry").hidden=true;
+    }
     setLocked(true);status("連線中…");
     try{
       if(!token){
@@ -1781,10 +1812,20 @@ tr:nth-child(even) td{background:#f3f4f6}
         token=j.token;localStorage.setItem(tokenKey,token);$("cloudPassword").value="";
       }
       const next=readRecords((await api({action:"load",token})).records);
+      if(!announcementsPage && returnToAnnouncements){
+        location.replace("cloud.html?view=announcements");
+        return;
+      }
       ready=true;failed=false;applyRemote(next);setLocked(false);
       $("cloudPassword").hidden=true;$("cloudLogin").hidden=true;$("cloudLogout").hidden=false;$("cloudImport").hidden=announcementsPage;
       status("雲端已同步");
-    }catch(e){token="";localStorage.removeItem(tokenKey);status("連線失敗："+e.message);$("cloudPassword").hidden=false;$("cloudLogin").hidden=false;}
+    }catch(e){
+      if(announcementsPage){
+        showAnnouncementConnection("公告連線失敗："+e.message,true);
+        return;
+      }
+      token="";localStorage.removeItem(tokenKey);status("連線失敗："+e.message);$("cloudPassword").hidden=false;$("cloudLogin").hidden=false;
+    }
   }
   async function importLegacy(){
     if(!ready||failed||pending||busy)return;
@@ -1801,22 +1842,26 @@ tr:nth-child(even) td{background:#f3f4f6}
     finally{setLocked(false);$("cloudImport").disabled=false;}
   }
   $("cloudLogin").onclick=connect;
+  $("cloudAnnouncementRetry").onclick=connect;
   $("cloudLogout").onclick=()=>{if(pending){alert("請等待儲存完成");return;}localStorage.removeItem(tokenKey);location.reload();};
   $("cloudImport").onclick=importLegacy;
   $("cloudPassword").onkeydown=e=>{if(e.key==="Enter")connect();};
   window.addEventListener("beforeunload",e=>{if(pending){e.preventDefault();e.returnValue="";}});
   window.addEventListener("storage",event=>{
-    if(event.key===tokenKey && !event.newValue && token) location.reload();
+    if(event.key!==tokenKey) return;
+    if((!event.newValue && token) || (announcementsPage && event.newValue && !token)) location.reload();
   });
   if(!announcementsPage) window.addEventListener("focus",()=>refresh());
   setInterval(refresh,15000);
 
   // ✅ 啟動：先讀 index → 再初始化 → 再載入資料
   (async ()=>{
+    setLocked(true);
+    if(announcementsPage && !token) showAnnouncementConnection("請先在採購主頁登入。");
+    else status(token ? "正在恢復登入…" : "請登入");
     await loadIndex();
     initSelects();
     bindEvents();
-    setLocked(true);
     await loadData();
     if(token) await connect();
   })();
