@@ -69,6 +69,10 @@ tr:nth-child(even) td{background:#f3f4f6}
 .drugNoticeFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .drugNoticeFields label{display:grid;gap:3px;font-size:14px}
 .drugNoticeFields .wide{grid-column:1/-1}
+.drugNoticeReason{display:grid;gap:3px;align-content:start}
+.drugNoticeReasonPicker{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.drugNoticeReasonPicker select{flex:1 1 7rem;min-width:0}
+.drugNoticeReasonPicker button{white-space:nowrap;font-size:14px;padding:6px 9px}
 .drugNoticeForm input,.drugNoticeForm select,.drugNoticeForm textarea,.drugNotices textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:6px 8px;font-size:16px}
 .drugNotices textarea{resize:vertical}
 #drugNoticeStatus{margin:6px 0;min-height:1.4em}
@@ -270,20 +274,27 @@ tr:nth-child(even) td{background:#f3f4f6}
         <label>規格<input name="spec" maxlength="80"></label>
         <label>公告數量<input name="quantity" type="number" min="0" step="1" inputmode="numeric"></label>
         <label>效期<input name="expiry" type="date" min="1900-01-01" max="9999-12-31"></label>
-        <label>狀態／原因
-          <select name="reason">
-            <option value="">請選擇</option>
-            <option>正常</option>
-            <option>近效</option>
-            <option>已過期</option>
-            <option>缺藥</option>
-            <option>缺藥中</option>
-            <option>廠商缺貨</option>
-            <option>暫停使用</option>
-            <option>恢復供應</option>
-            <option value="__custom__">其他（自行輸入）</option>
-          </select>
-        </label>
+        <div class="drugNoticeReason">
+          <label for="drugNoticeReason">狀態／原因</label>
+          <div class="drugNoticeReasonPicker">
+            <select id="drugNoticeReason" name="reason">
+              <option value="">請選擇</option>
+              <option>正常</option>
+              <option>待輪替</option>
+              <option>已輪替</option>
+              <option>暫停使用</option>
+              <option>近效</option>
+              <option>停產</option>
+              <option>已過期</option>
+              <option>缺藥</option>
+              <option>缺藥中</option>
+              <option>廠商缺貨</option>
+              <option>恢復供應</option>
+              <option value="__custom__">其他（自行輸入）</option>
+            </select>
+            <button id="drugNoticeAddReason" type="button" class="btn3">＋ 新增原因</button>
+          </div>
+        </div>
         <div id="drugNoticeCustomReason" hidden>
           <label>自訂原因<input name="customReason" maxlength="100" required disabled></label>
         </div>
@@ -1085,19 +1096,31 @@ tr:nth-child(even) td{background:#f3f4f6}
     form.elements.customReason.disabled=!show;
   }
 
+  function refreshDrugNoticeReasons(select){
+    for(const option of select.querySelectorAll("[data-saved-reason]")) option.remove();
+    const available=new Set(Array.from(select.options,option=>option.value));
+    const customOption=select.options[select.options.length-1];
+    for(const [,item] of getDrugNotices()){
+      const reason=item.reason;
+      if(typeof reason!=="string" || !reason || available.has(reason)) continue;
+      const option=document.createElement("option");
+      option.value=option.textContent=reason;
+      option.dataset.savedReason="";
+      select.add(option,customOption);
+      available.add(reason);
+    }
+  }
+
   function showDrugNoticeForm(id,item){
     const form=$("drugNoticeForm");
     editingDrugNotice=id;
     form.reset();
+    const select=form.elements.reason;
+    refreshDrugNoticeReasons(select);
     if(item){
       for(const key of drugNoticeFields) form.elements[key].value=item[key] ?? "";
-      const reason=item.reason ?? "";
-      const select=form.elements.reason;
-      const isPreset=reason!==customNoticeReason &&
-        Array.from(select.options).some(option=>option.value===reason);
-      if(!isPreset){
-        select.value=customNoticeReason;
-        form.elements.customReason.value=reason;
+      if(item.reason===customNoticeReason){
+        form.elements.customReason.value=item.reason;
       }
     }
     toggleCustomNoticeReason(form);
@@ -1184,6 +1207,11 @@ tr:nth-child(even) td{background:#f3f4f6}
     $("drugNoticeNew").onclick=()=>showDrugNoticeForm(null,null);
     $("drugNoticeCancel").onclick=()=>{form.hidden=true;};
     form.elements.reason.onchange=()=>toggleCustomNoticeReason(form);
+    $("drugNoticeAddReason").onclick=()=>{
+      form.elements.reason.value=customNoticeReason;
+      toggleCustomNoticeReason(form);
+      form.elements.customReason.focus();
+    };
     form.onsubmit=event=>{
       event.preventDefault();
       runDrugNoticeChange(async()=>{
