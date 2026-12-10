@@ -1160,6 +1160,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   const customNoticeReason = "__custom__";
   // Only a separate preference is updated; historical notices are never rewritten.
   const hiddenNoticeReasonsKey = "notice_reason_hidden_v1";
+  const addedNoticeReasonsKey = "notice_reason_added_v1";
   const standardNoticeReasons = new Set(Array.from($("drugNoticeReason").options,option=>option.value));
   const drugNoticeTableFields = ["code","name","spec","quantity","expiry","reason","memo"];
   const drugNoticeFields = ["unit",...drugNoticeTableFields];
@@ -1274,6 +1275,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
   function managedDrugNoticeReasons(){
     const counts=new Map(Array.from(standardNoticeReasons).filter(reason=>reason && reason!==customNoticeReason).map(reason=>[reason,0]));
+    try { const added=JSON.parse(notes[addedNoticeReasonsKey] || "[]"); if(Array.isArray(added)) for(const reason of added) if(typeof reason==="string" && reason && reason!==customNoticeReason && !counts.has(reason)) counts.set(reason,0); } catch {}
     for(const [,item] of getDrugNotices()){
       const reason=item.reason;
       if(typeof reason!=="string" || !reason || reason===customNoticeReason) continue;
@@ -1321,7 +1323,7 @@ tr:nth-child(even) td{background:#f3f4f6}
       const button=document.createElement("button");
       button.type="button";
       button.className="btn3";
-      button.textContent=hidden.has(reason)?"還原":"從選單移除";
+      button.textContent=hidden.has(reason)?"還原":"刪除";
       button.onclick=()=>changeDrugNoticeReasonVisibility(reason,!hidden.has(reason));
       row.append(label,button);
       container.append(row);
@@ -1452,9 +1454,28 @@ tr:nth-child(even) td{background:#f3f4f6}
     $("drugNoticeCancel").onclick=()=>{form.hidden=true;};
     form.elements.reason.onchange=()=>toggleCustomNoticeReason(form);
     $("drugNoticeAddReason").onclick=()=>{
-      form.elements.reason.value=customNoticeReason;
-      toggleCustomNoticeReason(form);
-      form.elements.customReason.focus();
+      const input=prompt("輸入要新增的狀態／原因");
+      if(input===null) return;
+      const reason=input.trim();
+      if(!reason || reason.length>100 || reason===customNoticeReason){alert("請輸入有效原因（最多100字）");return;}
+      if(managedDrugNoticeReasons().some(([name])=>name===reason)){
+        if(hiddenDrugNoticeReasons().has(reason)) changeDrugNoticeReasonVisibility(reason,false);
+        else alert("此原因已存在");
+        return;
+      }
+      runDrugNoticeChange(async()=>{
+        let added=[];
+        try{const v=JSON.parse(notes[addedNoticeReasonsKey]||"[]");if(Array.isArray(v))added=v;}catch{}
+        const serialized=JSON.stringify([...new Set([...added,reason])]);
+        if(!await saveCloud("notes",[addedNoticeReasonsKey,serialized])) throw Error("新增原因未儲存");
+        notes[addedNoticeReasonsKey]=serialized;
+        const historicalItem=editingDrugNotice ? getDrugNotices().find(([id])=>id===editingDrugNotice)?.[1] : null;
+        refreshDrugNoticeReasons(form.elements.reason,historicalItem?.reason || "");
+        form.elements.reason.value=reason;
+        toggleCustomNoticeReason(form);
+        renderDrugNoticeReasonManager();
+        setDrugNoticeMessage("原因已新增並同步至雲端。");
+      });
     };
     $("drugNoticeManageReason").onclick=()=>{
       const manager=$("drugNoticeReasonManager");
