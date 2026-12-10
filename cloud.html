@@ -397,6 +397,11 @@ tr:nth-child(even) td{background:#f3f4f6}
               <option value="__custom__">其他（自行輸入）</option>
             </select>
             <button id="drugNoticeAddReason" type="button" class="btn3">＋ 新增原因</button>
+            <button id="drugNoticeManageReason" type="button" class="btn3" aria-expanded="false" aria-controls="drugNoticeReasonManager">管理原因</button>
+          </div>
+          <div id="drugNoticeReasonManager" hidden style="margin-top:10px;padding:12px;border:1px solid #d1d5db;border-radius:10px">
+            <p class="small" style="margin:0 0 8px">只移除自訂原因的下拉選單項目，不會刪除或修改已儲存的公告；可隨時還原。</p>
+            <div id="drugNoticeReasonManagerList" aria-live="polite"></div>
           </div>
         </div>
         <div id="drugNoticeCustomReason" hidden>
@@ -1153,6 +1158,9 @@ tr:nth-child(even) td{background:#f3f4f6}
   // Store each independent notice as one versioned record in the existing cloud notes map.
   const drugNoticePrefix = "notice_drug_v1_";
   const customNoticeReason = "__custom__";
+  // Only a separate preference is updated; historical notices are never rewritten.
+  const hiddenNoticeReasonsKey = "notice_reason_hidden_v1";
+  const standardNoticeReasons = new Set(Array.from($("drugNoticeReason").options,option=>option.value));
   const drugNoticeTableFields = ["code","name","spec","quantity","expiry","reason","memo"];
   const drugNoticeFields = ["unit",...drugNoticeTableFields];
   const mobileNoticeTones = new Map([
@@ -1257,19 +1265,90 @@ tr:nth-child(even) td{background:#f3f4f6}
     form.elements.customReason.disabled=!show;
   }
 
-  function refreshDrugNoticeReasons(select){
-    for(const option of select.querySelectorAll("[data-saved-reason]")) option.remove();
-    const available=new Set(Array.from(select.options,option=>option.value));
-    const customOption=select.options[select.options.length-1];
+  function hiddenDrugNoticeReasons(){
+    try{
+      const saved=JSON.parse(notes[hiddenNoticeReasonsKey] || "[]");
+      return new Set(Array.isArray(saved) ? saved.filter(reason=>typeof reason==="string") : []);
+    }catch{return new Set();}
+  }
+
+  function managedDrugNoticeReasons(){
+    const counts=new Map();
     for(const [,item] of getDrugNotices()){
       const reason=item.reason;
-      if(typeof reason!=="string" || !reason || available.has(reason)) continue;
-      const option=document.createElement("option");
-      option.value=option.textContent=reason;
+      if(typeof reason!=="string" || !reason || standardNoticeReasons.has(reason)) continue;
+      counts.set(reason,(counts.get(reason)||0)+1);
+    }
+    return Array.from(counts).sort(([a],[b])=>a.localeCompare(b,"zh-Hant"));
+  }
+
+  function refreshDrugNoticeReasons(select,historyReason=""){
+    const prior=select.value;
+    for(const option of select.querySelectorAll("[data-saved-reason],[data-history-reason]")) option.remove();
+    const hidden=hiddenDrugNoticeReasons();
+    const customOption=Array.from(select.options).find(option=>option.value===customNoticeReason);
+    for(const [reason] of managedDrugNoticeReasons()){
+      if(hidden.has(reason)) continue;
+      const option=new Option(reason,reason);
       option.dataset.savedReason="";
       select.add(option,customOption);
-      available.add(reason);
     }
+    // Existing notices keep their historical value when opened for editing.
+    if(historyReason && hidden.has(historyReason) && !standardNoticeReasons.has(historyReason)){
+      const option=new Option(historyReason+"（歷史原因）",historyReason);
+      option.dataset.historyReason="";
+      select.add(option,customOption);
+    }
+    if(Array.from(select.options).some(option=>option.value===prior)) select.value=prior;
+  }
+
+  function renderDrugNoticeReasonManager(){
+    const container=$("drugNoticeReasonManagerList");
+    container.replaceChildren();
+    const reasons=managedDrugNoticeReasons();
+    const hidden=hiddenDrugNoticeReasons();
+    if(!reasons.length){
+      container.textContent="目前沒有可管理的自訂原因。";
+      return;
+    }
+    for(const [reason,count] of reasons){
+      const row=document.createElement("div");
+      row.style.cssText="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eee";
+      const label=document.createElement("span");
+      label.style.flex="1";
+      label.textContent=reason+"（歷史公告 "+count+" 筆）"+(hidden.has(reason)?"・已從選單移除":"");
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="btn3";
+      button.textContent=hidden.has(reason)?"還原":"從選單移除";
+      button.onclick=()=>changeDrugNoticeReasonVisibility(reason,!hidden.has(reason));
+      row.append(label,button);
+      container.append(row);
+    }
+  }
+
+  function changeDrugNoticeReasonVisibility(reason,hide){
+    const affected=managedDrugNoticeReasons().some(([name])=>name===reason);
+    if(!affected || standardNoticeReasons.has(reason)) return;
+    if(hide&&!confirm("從新增公告的原因選單移除「"+reason+"」？\n已使用此原因的歷史公告都會保留。"))return;
+    runDrugNoticeChange(async()=>{
+      const hidden=hiddenDrugNoticeReasons();
+      if(hide) hidden.add(reason);
+      else hidden.delete(reason);
+      const serialized=JSON.stringify(Array.from(hidden).sort());
+      const saved=await saveCloud("notes",[hiddenNoticeReasonsKey,serialized]);
+      if(!saved) throw Error("雲端未確認儲存，原因選單未變更。");
+      notes[hiddenNoticeReasonsKey]=serialized;
+      const form=$("drugNoticeForm");
+      const selected=form.elements.reason.value;
+      const historicalItem=editingDrugNotice
+        ? getDrugNotices().find(([id])=>id===editingDrugNotice)?.[1] : null;
+      refreshDrugNoticeReasons(form.elements.reason,historicalItem?.reason || "");
+      form.elements.reason.value=Array.from(form.elements.reason.options).some(opt=>opt.value===selected) ? selected : "";
+      toggleCustomNoticeReason(form);
+      renderDrugNoticeReasonManager();
+      setDrugNoticeMessage(hide?"原因已從選單移除，歷史公告保留。":"原因已還原到下拉選單。");
+    });
   }
 
   function showDrugNoticeForm(id,item){
@@ -1277,7 +1356,10 @@ tr:nth-child(even) td{background:#f3f4f6}
     editingDrugNotice=id;
     form.reset();
     const select=form.elements.reason;
-    refreshDrugNoticeReasons(select);
+    refreshDrugNoticeReasons(select,item?.reason || "");
+    renderDrugNoticeReasonManager();
+    $("drugNoticeReasonManager").hidden=true;
+    $("drugNoticeManageReason").setAttribute("aria-expanded","false");
     if(item){
       for(const key of drugNoticeFields) form.elements[key].value=item[key] ?? "";
       if(item.reason===customNoticeReason){
@@ -1372,6 +1454,12 @@ tr:nth-child(even) td{background:#f3f4f6}
       form.elements.reason.value=customNoticeReason;
       toggleCustomNoticeReason(form);
       form.elements.customReason.focus();
+    };
+    $("drugNoticeManageReason").onclick=()=>{
+      const manager=$("drugNoticeReasonManager");
+      manager.hidden=!manager.hidden;
+      $("drugNoticeManageReason").setAttribute("aria-expanded",String(!manager.hidden));
+      if(!manager.hidden) renderDrugNoticeReasonManager();
     };
     form.onsubmit=event=>{
       event.preventDefault();
