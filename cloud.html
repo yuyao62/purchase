@@ -400,7 +400,7 @@ tr:nth-child(even) td{background:#f3f4f6}
             <button id="drugNoticeManageReason" type="button" class="btn3" aria-expanded="false" aria-controls="drugNoticeReasonManager">管理原因</button>
           </div>
           <div id="drugNoticeReasonManager" hidden style="margin-top:10px;padding:12px;border:1px solid #d1d5db;border-radius:10px">
-            <p class="small" style="margin:0 0 8px">只移除自訂原因的下拉選單項目，不會刪除或修改已儲存的公告；可隨時還原。</p>
+            <p class="small" style="margin:0 0 8px">只移除原因的下拉選單項目，不會刪除或修改已儲存的公告；可隨時還原。</p>
             <div id="drugNoticeReasonManagerList" aria-live="polite"></div>
           </div>
         </div>
@@ -1273,10 +1273,10 @@ tr:nth-child(even) td{background:#f3f4f6}
   }
 
   function managedDrugNoticeReasons(){
-    const counts=new Map();
+    const counts=new Map(Array.from(standardNoticeReasons).filter(reason=>reason && reason!==customNoticeReason).map(reason=>[reason,0]));
     for(const [,item] of getDrugNotices()){
       const reason=item.reason;
-      if(typeof reason!=="string" || !reason || standardNoticeReasons.has(reason)) continue;
+      if(typeof reason!=="string" || !reason || reason===customNoticeReason) continue;
       counts.set(reason,(counts.get(reason)||0)+1);
     }
     return Array.from(counts).sort(([a],[b])=>a.localeCompare(b,"zh-Hant"));
@@ -1285,6 +1285,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   function refreshDrugNoticeReasons(select,historyReason=""){
     const prior=select.value;
     for(const option of select.querySelectorAll("[data-saved-reason],[data-history-reason]")) option.remove();
+    for(const option of Array.from(select.options)) if(option.value && option.value!==customNoticeReason) option.remove();
     const hidden=hiddenDrugNoticeReasons();
     const customOption=Array.from(select.options).find(option=>option.value===customNoticeReason);
     for(const [reason] of managedDrugNoticeReasons()){
@@ -1294,7 +1295,7 @@ tr:nth-child(even) td{background:#f3f4f6}
       select.add(option,customOption);
     }
     // Existing notices keep their historical value when opened for editing.
-    if(historyReason && hidden.has(historyReason) && !standardNoticeReasons.has(historyReason)){
+    if(historyReason && hidden.has(historyReason)){
       const option=new Option(historyReason+"（歷史原因）",historyReason);
       option.dataset.historyReason="";
       select.add(option,customOption);
@@ -1308,7 +1309,7 @@ tr:nth-child(even) td{background:#f3f4f6}
     const reasons=managedDrugNoticeReasons();
     const hidden=hiddenDrugNoticeReasons();
     if(!reasons.length){
-      container.textContent="目前沒有可管理的自訂原因。";
+      container.textContent="目前沒有可管理的原因。";
       return;
     }
     for(const [reason,count] of reasons){
@@ -1329,7 +1330,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
   function changeDrugNoticeReasonVisibility(reason,hide){
     const affected=managedDrugNoticeReasons().some(([name])=>name===reason);
-    if(!affected || standardNoticeReasons.has(reason)) return;
+    if(!affected || !reason || reason===customNoticeReason) return;
     if(hide&&!confirm("從新增公告的原因選單移除「"+reason+"」？\n已使用此原因的歷史公告都會保留。"))return;
     runDrugNoticeChange(async()=>{
       const hidden=hiddenDrugNoticeReasons();
