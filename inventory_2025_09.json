@@ -2269,7 +2269,10 @@
     "藥代": "FOST",
     "健保碼": "BC250921FL",
     "藥品": "FOSTER(100/6ug)",
-    "廠商": "奇希製藥",
+    "廠商": "友華生技醫藥股份有限公司",
+    "製造廠": "CHIESI FARMACEUTICI S.P.A.",
+    "廠商補齊依據": "健保署指定藥品採購資料：台灣藥商，製造廠原值保留",
+    "廠商來源網址": "https://www.nhi.gov.tw/ch/dl-104279-81f02c6d533c43efba81b1c284b2a2a7-1.pdf#page=42",
     "原始廠商": "CHIESI FARMACEUTICI S.P.A.",
     "月用量": 4.0
   },
