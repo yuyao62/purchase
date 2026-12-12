@@ -160,14 +160,15 @@ tr:nth-child(even) td{background:#f3f4f6}
 
   <div class="row">
     <label>廠商</label>
-    <select id="vendorSel"></select>
+    <input id="vendorSel" list="vendorOptions" placeholder="輸入廠商名稱或選擇" autocomplete="off" style="flex:1;min-width:180px">
+    <datalist id="vendorOptions"></datalist>
     <button id="clearVendor" class="btn3">清除廠商</button>
     <button id="vendorPage" class="btn4">廠商頁</button>
   </div>
 
   <div class="row">
     <label>搜尋</label>
-    <input id="q" placeholder="輸入藥代、健保碼或藥品名稱" style="flex:1;min-width:220px">
+    <input id="q" placeholder="藥代／健保碼（5碼即可）或藥品名稱" style="flex:1;min-width:220px">
     <button id="search">搜尋</button>
     <button id="export" class="btn4">匯出 Excel</button>
     <button id="yearView" class="btn4">年度總覽</button>
@@ -258,7 +259,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   <div id="vList" class="row" style="gap:6px"></div>
   <hr style="border:none;border-top:1px solid #e5e7eb;margin:10px 0">
   <div class="row">
-    <input id="vdSearch" placeholder="搜尋藥代/健保碼/藥品" style="flex:1;min-width:220px">
+    <input id="vdSearch" placeholder="藥代／健保碼（5碼即可）或藥品名稱" style="flex:1;min-width:220px">
     <button id="vdClear" class="btn3">清除</button>
   </div>
   <div class="table-wrap">
@@ -336,6 +337,13 @@ tr:nth-child(even) td{background:#f3f4f6}
     if(m.length===1) return m[0];
     return (s.replace(/\s+/g," ").slice(0,8) || "其他");
   };
+
+  // 搜尋支援完整碼及部分碼（例如 A00523 可輸入 00523），不分大小寫。
+  const searchText = (s)=>String(s??"").normalize("NFKC").trim().toUpperCase();
+  const matchVendor = (r,q)=> !q || q==="(全部)" ||
+    searchText(r.廠商Key).includes(q) || searchText(r.廠商).includes(q);
+  const matchDrug = (r,q)=> !q ||
+    [r.藥代, r.健保碼, r.藥品, getSaved(nameMap,r,"")].some(v=>searchText(v).includes(q));
 
   const tagHTML=(st,u,ann)=>{
     if(ann) return `<span class="tag t3">公告</span>`;
@@ -598,32 +606,21 @@ tr:nth-child(even) td{background:#f3f4f6}
   }
 
   function buildVendorDropdown(){
-    const sel=$("vendorSel");
-    const cur=sel.value || "(全部)";
-    sel.innerHTML="";
-    sel.appendChild(new Option("(全部)","(全部)"));
+    const options=$("vendorOptions");
+    options.replaceChildren();
     [...vendorMap.keys()].sort((a,b)=>a.localeCompare(b,"zh-Hant")).forEach(k=>{
-      sel.appendChild(new Option(`${k} (${vendorMap.get(k).length})`,k));
+      const opt=document.createElement("option");
+      opt.value=k;
+      opt.label=`${vendorMap.get(k).length} 筆`;
+      options.appendChild(opt);
     });
-    sel.value=[...sel.options].some(o=>o.value===cur)?cur:"(全部)";
   }
 
   function applyFilters(){
-    const q=$("q").value.trim();
-    const v=$("vendorSel").value;
+    const q=searchText($("q").value);
+    const v=searchText($("vendorSel").value);
 
-    viewRows=rows.filter(r=>{
-      if(v!=="(全部)" && r.廠商Key!==v) return false;
-      if(q){
-        const hit =
-          String(r.藥代||"").includes(q) ||
-          String(r.健保碼||"").includes(q) ||
-          String(r.藥品||"").includes(q) ||
-          String(getSaved(nameMap,r,"")||"").includes(q);
-        if(!hit) return false;
-      }
-      return true;
-    });
+    viewRows=rows.filter(r=>matchVendor(r,v) && matchDrug(r,q));
 
     viewRows.sort((a,b)=> {
       const c = String(a.藥代||"").localeCompare(String(b.藥代||""),"en",{numeric:true,sensitivity:"base"});
@@ -963,12 +960,12 @@ tr:nth-child(even) td{background:#f3f4f6}
   let curVendorKey="";
 
   function renderVendorList(){
-    const kw = ($("vSearch").value||"").trim();
+    const kw = searchText($("vSearch").value);
     const wrap = $("vList");
     wrap.innerHTML="";
 
     const keys = [...vendorMap.keys()]
-      .filter(k=> !kw || k.includes(kw))
+      .filter(k=> vendorMap.get(k).some(r=>matchVendor(r,kw)))
       .sort((a,b)=>a.localeCompare(b,"zh-Hant"));
 
     keys.forEach(k=>{
@@ -984,22 +981,19 @@ tr:nth-child(even) td{background:#f3f4f6}
       wrap.appendChild(btn);
     });
 
-    if(curVendorKey && !vendorMap.has(curVendorKey)) curVendorKey="";
-    if(!curVendorKey && keys.length){ curVendorKey = keys[0]; renderVendorDrugs(); }
+    if(!keys.includes(curVendorKey)) curVendorKey=keys[0] || "";
+    $("vTitle").textContent=curVendorKey ? `廠商頁：${curVendorKey}` : "廠商頁";
+    renderVendorDrugs();
   }
 
   function renderVendorDrugs(){
     const list = vendorMap.get(curVendorKey) || [];
-    const kw = ($("vdSearch").value||"").trim();
+    const kw = searchText($("vdSearch").value);
     const tb = $("vdBody");
     tb.innerHTML="";
 
     const show = list
-      .filter(r=>{
-        if(!kw) return true;
-        const nm = getSaved(nameMap,r,null) ?? r.藥品;
-        return String(r.藥代||"").includes(kw) || String(r.健保碼||"").includes(kw) || String(nm||"").includes(kw);
-      })
+      .filter(r=>matchDrug(r,kw))
       .sort((a,b)=> {
         const c = String(a.藥代||"").localeCompare(String(b.藥代||""),"en",{numeric:true,sensitivity:"base"});
         if(c!==0) return c;
@@ -1122,7 +1116,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
   function resetUI(){
     $("q").value="";
-    $("vendorSel").value="(全部)";
+    $("vendorSel").value="";
     $("adv").checked=false;
     $("advBox").style.display="none";
     if($("y2")) $("y2").value=$("year").value;
@@ -1219,9 +1213,19 @@ tr:nth-child(even) td{background:#f3f4f6}
 
     $("reset").onclick=resetUI;
 
+    let searchTimer;
+    const scheduleSearch=(e)=>{
+      if(e.isComposing) return;
+      clearTimeout(searchTimer);
+      searchTimer=setTimeout(applyFilters,150);
+    };
+    for(const id of ["vendorSel","q"]){
+      $(id).addEventListener("input", scheduleSearch);
+      $(id).addEventListener("compositionend", scheduleSearch);
+    }
     $("vendorSel").addEventListener("change", applyFilters);
     $("clearVendor").onclick=()=>{
-      $("vendorSel").value="(全部)";
+      $("vendorSel").value="";
       applyFilters();
     };
 
