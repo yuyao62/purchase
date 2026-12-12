@@ -565,7 +565,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   const searchText = (s)=>String(s??"").normalize("NFKC").trim().toUpperCase();
   const vendorSearchText = (s)=>searchText(s).replace(/臺/g,"台");
   // 現有月份的外文廠商對照。中文顯示採常用名或暫譯，
-  // 只用於查詢分組，不改寫原始廠商、藥碼、採購或庫存資料。
+  // 查詢分組不改寫藥碼、採購或庫存資料；JSON 原始英文名稱保存在原始廠商欄位。
   const vendorAliases = [
     ["明尼蘇達礦業","\"3M\"","3M"],
     ["亞培股份有限公司","ABBOTT"],
@@ -695,6 +695,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   const matchVendor = (r,q)=> !q || q==="(全部)" ||
     vendorSearchText(r.廠商Key).includes(q) ||
     vendorSearchText(r.廠商).includes(q) ||
+    vendorSearchText(r.原始廠商).includes(q) ||
     vendorSearchText(canonicalVendorName(r.廠商)).includes(q);
   const matchDrug = (r,q)=> !q ||
     [r.藥代, r.健保碼, r.藥品, getSaved(nameMap,r,"")].some(v=>searchText(v).includes(q));
@@ -925,7 +926,7 @@ tr:nth-child(even) td{background:#f3f4f6}
           const key = makeKey(code, nhCode);
           const name=x["藥品"];
           const ven=x["廠商"]||"未標示廠商";
-          if(!agg.has(key)) agg.set(key,{key:key, 藥代:code, 健保碼:nhCode, 藥品:name, 廠商:ven, sum:0});
+          if(!agg.has(key)) agg.set(key,{key:key, 藥代:code, 健保碼:nhCode, 藥品:name, 廠商:ven, 原始廠商:x["原始廠商"]||ven, sum:0});
           agg.get(key).sum += Number(x["月用量"]||0);
         });
       }catch(e){}
@@ -945,6 +946,7 @@ tr:nth-child(even) td{background:#f3f4f6}
         健保碼:x.健保碼 || "",
         藥品:x.藥品,
         廠商:x.廠商,
+        原始廠商:x.原始廠商,
         廠商Key:vKey,
         用量:totalUse,
         區間總用量:x.sum,

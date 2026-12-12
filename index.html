@@ -341,7 +341,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   // 搜尋支援完整碼及部分碼（例如 A00523 可輸入 00523），不分大小寫。
   const searchText = (s)=>String(s??"").normalize("NFKC").trim().toUpperCase();
   const matchVendor = (r,q)=> !q || q==="(全部)" ||
-    searchText(r.廠商Key).includes(q) || searchText(r.廠商).includes(q);
+    searchText(r.廠商Key).includes(q) || searchText(r.廠商).includes(q) || searchText(r.原始廠商).includes(q);
   const matchDrug = (r,q)=> !q ||
     [r.藥代, r.健保碼, r.藥品, getSaved(nameMap,r,"")].some(v=>searchText(v).includes(q));
 
@@ -571,7 +571,7 @@ tr:nth-child(even) td{background:#f3f4f6}
           const key = makeKey(code, nhCode);
           const name=x["藥品"];
           const ven=x["廠商"]||"未標示廠商";
-          if(!agg.has(key)) agg.set(key,{key:key, 藥代:code, 健保碼:nhCode, 藥品:name, 廠商:ven, sum:0});
+          if(!agg.has(key)) agg.set(key,{key:key, 藥代:code, 健保碼:nhCode, 藥品:name, 廠商:ven, 原始廠商:x["原始廠商"]||ven, sum:0});
           agg.get(key).sum += Number(x["月用量"]||0);
         });
       }catch(e){}
@@ -591,6 +591,7 @@ tr:nth-child(even) td{background:#f3f4f6}
         健保碼:x.健保碼 || "",
         藥品:x.藥品,
         廠商:x.廠商,
+        原始廠商:x.原始廠商,
         廠商Key:vKey,
         用量:totalUse,
         區間總用量:x.sum,

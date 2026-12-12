@@ -500,7 +500,8 @@
     "藥代": "ATI2",
     "健保碼": "BC18741100",
     "藥品": "ATIVAN TABLETS 0.5MG",
-    "廠商": "HAUPT PHARMA MUNSTER GMBH",
+    "廠商": "豪普製藥有限公司",
+    "原始廠商": "HAUPT PHARMA MUNSTER GMBH",
     "月用量": 56.0
   },
   {
@@ -1242,7 +1243,8 @@
     "藥代": "COP1",
     "健保碼": "BC25326100",
     "藥品": "COPLAVIX FILM COATED TABLETS 7",
-    "廠商": "SANOFI WINTHROP INDUSTRIE",
+    "廠商": "賽諾菲股份有限公司",
+    "原始廠商": "SANOFI WINTHROP INDUSTRIE",
     "月用量": 56.0
   },
   {
@@ -1263,7 +1265,8 @@
     "藥代": "COS1",
     "健保碼": "BC23337421",
     "藥品": "COSOPT OPHTHALMIC SOLUTION",
-    "廠商": "LABORATORIES MERCK SHARP & DOH",
+    "廠商": "默沙東藥廠股份有限公司",
+    "原始廠商": "LABORATORIES MERCK SHARP & DOH",
     "月用量": 2.0
   },
   {
@@ -1347,7 +1350,8 @@
     "藥代": "CRE4",
     "健保碼": "BC28181100",
     "藥品": "CRETROL TAB. 10/10 MG",
-    "廠商": "AJU PHARM CO., LTD.",
+    "廠商": "阿優製藥",
+    "原始廠商": "AJU PHARM CO., LTD.",
     "月用量": 28.0
   },
   {
@@ -1473,7 +1477,8 @@
     "藥代": "DEP3",
     "健保碼": "BC14902145",
     "藥品": "DEPAKINE ORAL SOLUTION(帝拔癲)",
-    "廠商": "SANOFI WINTHROP INDUSTRIE",
+    "廠商": "賽諾菲股份有限公司",
+    "原始廠商": "SANOFI WINTHROP INDUSTRIE",
     "月用量": 1.0
   },
   {
@@ -1508,7 +1513,8 @@
     "藥代": "DEX5",
     "健保碼": "BC25887100",
     "藥品": "DEXILANT DELAYED RELEASE CAPSU",
-    "廠商": "TAKEDA PHARMACEUTICAL COMPANY,",
+    "廠商": "武田藥品工業股份有限公司",
+    "原始廠商": "TAKEDA PHARMACEUTICAL COMPANY,",
     "月用量": 56.0
   },
   {
@@ -1725,7 +1731,8 @@
     "藥代": "DUO1",
     "健保碼": "BC24766414",
     "藥品": "DUOTRAV EYE DROPS, SOLUTION",
-    "廠商": "S.A. ALCON-COUVREUR N.V.",
+    "廠商": "愛爾康股份有限公司",
+    "原始廠商": "S.A. ALCON-COUVREUR N.V.",
     "月用量": 1.0
   },
   {
@@ -1781,7 +1788,8 @@
     "藥代": "EFE1",
     "健保碼": "BC23571100",
     "藥品": "EFEXOR XR 75MG CAPSULES",
-    "廠商": "WYETH MEDICA IRELAND",
+    "廠商": "惠氏製藥",
+    "原始廠商": "WYETH MEDICA IRELAND",
     "月用量": 28.0
   },
   {
@@ -2103,7 +2111,8 @@
     "藥代": "FEM",
     "健保碼": "BC22462100",
     "藥品": "FEMARA FILM-COATED TABLETS 2.5",
-    "廠商": "NOVARTIS PHARMA STEIN AG",
+    "廠商": "諾華製藥股份有限公司",
+    "原始廠商": "NOVARTIS PHARMA STEIN AG",
     "月用量": 28.0
   },
   {
@@ -2306,7 +2315,8 @@
     "藥代": "FOST",
     "健保碼": "BC250921FL",
     "藥品": "FOSTER(100/6ug)",
-    "廠商": "CHIESI FARMACEUTICI S.P.A.",
+    "廠商": "奇希製藥",
+    "原始廠商": "CHIESI FARMACEUTICI S.P.A.",
     "月用量": 4.0
   },
   {
@@ -2852,14 +2862,16 @@
     "藥代": "KAL",
     "健保碼": "BC13086121",
     "藥品": "KALIMATE POWDER",
-    "廠商": "KOWA COMPANY LTD.(MOHKA PLANT)",
+    "廠商": "興和株式會社",
+    "原始廠商": "KOWA COMPANY LTD.(MOHKA PLANT)",
     "月用量": 30.0
   },
   {
     "藥代": "KAR",
     "健保碼": "BC21628421",
     "藥品": "KARY UNI OPHTHALMIC SUSPENSION",
-    "廠商": "SANTEN PHARMACEUTICAL CO. LTD.",
+    "廠商": "參天製藥股份有限公司",
+    "原始廠商": "SANTEN PHARMACEUTICAL CO. LTD.",
     "月用量": 4.0
   },
   {
@@ -3902,7 +3914,8 @@
     "藥代": "OZE1",
     "健保碼": "KC01107216",
     "藥品": "Ozempic solution for injection",
-    "廠商": "Novo Nordisk Pharmaceuticals I",
+    "廠商": "諾和諾德藥品股份有限公司",
+    "原始廠商": "Novo Nordisk Pharmaceuticals I",
     "月用量": 3.0
   },
   {
@@ -3951,7 +3964,8 @@
     "藥代": "PARIET",
     "健保碼": "BC22782100",
     "藥品": "PARIET(20)",
-    "廠商": "EISAI CO. LTD. MISATO PLANT",
+    "廠商": "衛采製藥股份有限公司",
+    "原始廠商": "EISAI CO. LTD. MISATO PLANT",
     "月用量": 112.0
   },
   {
@@ -4154,7 +4168,8 @@
     "藥代": "PROI",
     "健保碼": "BC23001100",
     "藥品": "PROGOR CAPSULE 120MG",
-    "廠商": "SMB TECHNOLOGY S.A",
+    "廠商": "艾斯姆比科技",
+    "原始廠商": "SMB TECHNOLOGY S.A",
     "月用量": 30.0
   },
   {
@@ -4224,7 +4239,8 @@
     "藥代": "RAS2",
     "健保碼": "BC27752100",
     "藥品": "Rasteride 0.5mg soft capsule",
-    "廠商": "GAP S.A.",
+    "廠商": "蓋普製藥",
+    "原始廠商": "GAP S.A.",
     "月用量": 28.0
   },
   {
@@ -4259,7 +4275,8 @@
     "藥代": "REX1",
     "健保碼": "BC27366100",
     "藥品": "REXULTI? (brexpiprazole) table",
-    "廠商": "OTSUKA PHARMACEUTICAL CO.， LT",
+    "廠商": "大塚製藥株式會社",
+    "原始廠商": "OTSUKA PHARMACEUTICAL CO.， LT",
     "月用量": 14.0
   },
   {
@@ -4294,7 +4311,8 @@
     "藥代": "RIT4",
     "健保碼": "BC25332100",
     "藥品": "RITALIN LA CAPSULES 10MG",
-    "廠商": "Recro Gainesville LLC",
+    "廠商": "瑞克羅製藥",
+    "原始廠商": "Recro Gainesville LLC",
     "月用量": 28.0
   },
   {
@@ -4315,14 +4333,16 @@
     "藥代": "ROB0",
     "健保碼": "BA25798100",
     "藥品": "ROBESTAR SANDOZ FILM-COATED TA",
-    "廠商": "LEK PHARMACEUTICALS D.D",
+    "廠商": "萊克製藥",
+    "原始廠商": "LEK PHARMACEUTICALS D.D",
     "月用量": 14.0
   },
   {
     "藥代": "ROB1",
     "健保碼": "BA25797100",
     "藥品": "ROBESTAR SANDOZ FILM-COATED TA",
-    "廠商": "LEK PHARMACEUTICALS D.D",
+    "廠商": "萊克製藥",
+    "原始廠商": "LEK PHARMACEUTICALS D.D",
     "月用量": 56.0
   },
   {
@@ -4392,7 +4412,8 @@
     "藥代": "S250",
     "健保碼": "BC23203137",
     "藥品": "SERETIDE(250)",
-    "廠商": "GLAXO",
+    "廠商": "葛蘭素史克藥廠股份有限公司",
+    "原始廠商": "GLAXO",
     "月用量": 2.0
   },
   {
@@ -4525,7 +4546,8 @@
     "藥代": "SERB",
     "健保碼": "BC22542100",
     "藥品": "SEROQUEL TABLETS 100MG",
-    "廠商": "ASTRAZENECA UK LIMITED",
+    "廠商": "阿斯特捷利康股份有限公司",
+    "原始廠商": "ASTRAZENECA UK LIMITED",
     "月用量": 28.0
   },
   {
