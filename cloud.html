@@ -836,11 +836,11 @@ tr:nth-child(even) td{background:#f3f4f6}
     renderLoadInfo(loadedFiles, missingFiles);
   }
 
-  // 廠商按繁體中文筆劃排序；用量排序以目前載入的單月或多月總量為準。
+  // 廠商依目前載入品項筆數降序；同筆數依繁體中文筆劃。
   const vendorStrokeOrder = new Intl.Collator("zh-Hant-TW-u-co-stroke");
-  const compareDrugUsage=(a,b)=>{
-    const use=Number(b.用量||0)-Number(a.用量||0);
-    if(use!==0) return use;
+  const compareVendorCount=(a,b)=>
+    (vendorMap.get(b)?.length || 0)-(vendorMap.get(a)?.length || 0) || vendorStrokeOrder.compare(a,b);
+  const compareDrugCode=(a,b)=>{
     const c=String(a.藥代||"").localeCompare(String(b.藥代||""),"en",{numeric:true,sensitivity:"base"});
     return c || String(a.健保碼||"").localeCompare(String(b.健保碼||""),"en",{numeric:true,sensitivity:"base"});
   };
@@ -852,7 +852,7 @@ tr:nth-child(even) td{background:#f3f4f6}
     const manualOption=new Option("手動搜尋中","__manual__");
     manualOption.disabled=true;
     options.appendChild(manualOption);
-    [...vendorMap.keys()].sort(vendorStrokeOrder.compare).forEach(k=>{
+    [...vendorMap.keys()].sort(compareVendorCount).forEach(k=>{
       options.appendChild(new Option(`${k} (${vendorMap.get(k).length})`,k));
     });
     syncVendorDropdown();
@@ -871,7 +871,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
     viewRows=rows.filter(r=>matchVendor(r,v) && matchDrug(r,q));
 
-    viewRows.sort(compareDrugUsage);
+    viewRows.sort(compareDrugCode);
 
     renderTable(viewRows);
     renderCounts(viewRows);
@@ -1680,7 +1680,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
     const keys = [...vendorMap.keys()]
       .filter(k=> vendorMap.get(k).some(r=>matchVendor(r,kw)))
-      .sort(vendorStrokeOrder.compare);
+      .sort(compareVendorCount);
 
     keys.forEach(k=>{
       const btn=document.createElement("button");
@@ -1708,7 +1708,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
     const show = list
       .filter(r=>matchDrug(r,kw))
-      .sort(compareDrugUsage);
+      .sort(compareDrugCode);
 
     show.forEach(r=>{
       const u=Math.round(Number(r.用量||0)*100)/100;
