@@ -836,6 +836,15 @@ tr:nth-child(even) td{background:#f3f4f6}
     renderLoadInfo(loadedFiles, missingFiles);
   }
 
+  // 廠商按繁體中文筆劃排序；用量排序以目前載入的單月或多月總量為準。
+  const vendorStrokeOrder = new Intl.Collator("zh-Hant-TW-u-co-stroke");
+  const compareDrugUsage=(a,b)=>{
+    const use=Number(b.用量||0)-Number(a.用量||0);
+    if(use!==0) return use;
+    const c=String(a.藥代||"").localeCompare(String(b.藥代||""),"en",{numeric:true,sensitivity:"base"});
+    return c || String(a.健保碼||"").localeCompare(String(b.健保碼||""),"en",{numeric:true,sensitivity:"base"});
+  };
+
   function buildVendorDropdown(){
     const options=$("vendorOptions");
     options.replaceChildren();
@@ -843,7 +852,7 @@ tr:nth-child(even) td{background:#f3f4f6}
     const manualOption=new Option("手動搜尋中","__manual__");
     manualOption.disabled=true;
     options.appendChild(manualOption);
-    [...vendorMap.keys()].sort((a,b)=>a.localeCompare(b,"zh-Hant")).forEach(k=>{
+    [...vendorMap.keys()].sort(vendorStrokeOrder.compare).forEach(k=>{
       options.appendChild(new Option(`${k} (${vendorMap.get(k).length})`,k));
     });
     syncVendorDropdown();
@@ -862,11 +871,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
     viewRows=rows.filter(r=>matchVendor(r,v) && matchDrug(r,q));
 
-    viewRows.sort((a,b)=> {
-      const c = String(a.藥代||"").localeCompare(String(b.藥代||""),"en",{numeric:true,sensitivity:"base"});
-      if(c!==0) return c;
-      return String(a.健保碼||"").localeCompare(String(b.健保碼||""),"en",{numeric:true,sensitivity:"base"});
-    });
+    viewRows.sort(compareDrugUsage);
 
     renderTable(viewRows);
     renderCounts(viewRows);
@@ -1675,7 +1680,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
     const keys = [...vendorMap.keys()]
       .filter(k=> vendorMap.get(k).some(r=>matchVendor(r,kw)))
-      .sort((a,b)=>a.localeCompare(b,"zh-Hant"));
+      .sort(vendorStrokeOrder.compare);
 
     keys.forEach(k=>{
       const btn=document.createElement("button");
@@ -1703,11 +1708,7 @@ tr:nth-child(even) td{background:#f3f4f6}
 
     const show = list
       .filter(r=>matchDrug(r,kw))
-      .sort((a,b)=> {
-        const c = String(a.藥代||"").localeCompare(String(b.藥代||""),"en",{numeric:true,sensitivity:"base"});
-        if(c!==0) return c;
-        return String(a.健保碼||"").localeCompare(String(b.健保碼||""),"en",{numeric:true,sensitivity:"base"});
-      });
+      .sort(compareDrugUsage);
 
     show.forEach(r=>{
       const u=Math.round(Number(r.用量||0)*100)/100;
