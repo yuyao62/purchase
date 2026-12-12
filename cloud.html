@@ -471,7 +471,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   <div class="boxHead">
     <div>
       <h3 id="vTitle">廠商頁</h3>
-      <div class="boxSub">點廠商→看該廠商所有藥（廠商以「前兩個中文」歸類）</div>
+      <div class="boxSub">點廠商→看該廠商所有藥（廠商以中文前五碼歸類；英文名稱依中文對照／暫譯，原始廠商資料保留）</div>
     </div>
     <button id="vClose" class="btn3">關閉</button>
   </div>
@@ -561,18 +561,141 @@ tr:nth-child(even) td{background:#f3f4f6}
   // ✅ 公告只看手動公告（已移除外部公告功能）
   const isAnn = (r)=> isManualAnn(r);
 
-  const vendorKey = (s)=>{
-    s=(s||"未標示廠商").trim();
-    const m=[...s.matchAll(/[\u4E00-\u9FFF]/g)].map(x=>x[0]);
-    if(m.length>=2) return m[0]+m[1];
-    if(m.length===1) return m[0];
-    return (s.replace(/\s+/g," ").slice(0,8) || "其他");
-  };
-
   // 搜尋支援完整碼及部分碼（例如 A00523 可輸入 00523），不分大小寫。
   const searchText = (s)=>String(s??"").normalize("NFKC").trim().toUpperCase();
+  const vendorSearchText = (s)=>searchText(s).replace(/臺/g,"台");
+  // 現有月份的外文廠商對照。中文顯示採常用名或暫譯，
+  // 只用於查詢分組，不改寫原始廠商、藥碼、採購或庫存資料。
+  const vendorAliases = [
+    ["明尼蘇達礦業","\"3M\"","3M"],
+    ["亞培股份有限公司","ABBOTT"],
+    ["艾伯維藥品股份有限公司","ABBVIE"],
+    ["阿優製藥","AJU PHARM"],
+    ["愛力根藥品股份有限公司","ALLERGAN"],
+    ["阿波特克斯","APOTEX"],
+    ["安斯泰來製藥股份有限公司","ASTELLAS"],
+    ["阿斯特捷利康股份有限公司","ASTRA ZENECA","ASTRAZ"],
+    ["安萬特股份有限公司","AVENTI"],
+    ["愛思本製藥有限公司","ASPEN"],
+    ["益普生股份有限公司","BEAUFOUR IPSEN"],
+    ["百歐威爾","BIOVAIL"],
+    ["百靈佳殷格翰股份有限公司","BOEHRINGER","PT BOEHRINGER"],
+    ["百時美施貴寶股份有限公司","BRISTOL-MYERS"],
+    ["武州製藥","BUSHU"],
+    ["卡迪拉醫藥","CADILA"],
+    ["卡迪納健康","CARDINAL"],
+    ["卡特倫特股份有限公司","CATALENT"],
+    ["奇希製藥","CHIESI"],
+    ["西普拉股份有限公司","CIPLA","M/S CIPLA"],
+    ["辛迪亞製藥有限公司","CYNDEA"],
+    ["大元製藥","DAEWON"],
+    ["第一三共製藥股份有限公司","DAIICHI SANKYO"],
+    ["日本大東製藥","DAITO PHARMACEUTICAL"],
+    ["德爾法姆製藥","DELPHARM"],
+    ["格哈德曼製藥","DR. GERHARD MANN"],
+    ["衛采製藥股份有限公司","EISAI"],
+    ["台灣禮來股份有限公司","ELI LILLY","ELI. LILLY","LILLY FRANCE"],
+    ["艾克塞拉製藥有限公司","EXCELLA"],
+    ["弗羅斯特製藥","FROSST"],
+    ["蓋普製藥","GAP S.A."],
+    ["基尼法姆","GENEPHARM"],
+    ["葛蘭素史克藥廠股份有限公司","GLAXO"],
+    ["高德克製藥有限公司","GODECK"],
+    ["靈北製藥","H. LUNDBECK"],
+    ["韓獨製藥股份有限公司","HANDOK"],
+    ["豪普製藥有限公司","HAUPT PHARMA"],
+    ["赫特羅製藥","HETERO"],
+    ["艾普爾製藥","IPR PHARMACEUTICALS"],
+    ["楊森製藥","JANSSEN"],
+    ["興和株式會社","KOWA"],
+    ["默沙東藥廠股份有限公司","LABORATORIES MERCK SHARP","MSD INTERNATIONAL"],
+    ["萊克製藥","LEK "],
+    ["利奧製藥","LEO "],
+    ["施維雅藥廠股份有限公司","LES LABORATOIRES SERVIER","SERVIER"],
+    ["美達製藥","MEDA MANUFACTURING"],
+    ["默克股份有限公司","MERCK HEALTHCARE"],
+    ["默克原文","MERCK"],
+    ["莫比拉特製藥有限公司","MOBILAT"],
+    ["摩瓦製藥有限公司","MOVA"],
+    ["邁蘭製藥股份有限公司","MYLAN"],
+    ["美納里尼製藥股份有限公司","MENARINI"],
+    ["耐克斯特製藥","NEXTPHARMA"],
+    ["日新製藥股份有限公司","NISSIN"],
+    ["諾華製藥股份有限公司","NOVARTIS"],
+    ["諾和諾德藥品股份有限公司","NOVO NORDISK"],
+    ["奈科明製藥有限公司","NYCOMED"],
+    ["歐佩拉醫藥","OPELLA"],
+    ["歐利昂製藥","ORION"],
+    ["大塚製藥株式會社","OTSUKA"],
+    ["歐嘉隆製藥","ORGANON","PT. ORGANON"],
+    ["先靈葆雅藥廠股份有限公司","P.T. SCHERING PLOUGH","SCHERING-PLOUGH","SCHERING PLOUGH"],
+    ["派特昂製藥有限公司","PATHEON"],
+    ["輝瑞製藥股份有限公司","PFIZER"],
+    ["法瑪賽恩斯","PHARMASCIENCE"],
+    ["法瑪森恩製藥","PHARMATHEN"],
+    ["皮拉馬爾醫藥","PIRAMAL"],
+    ["普利瓦製藥","PLIVA"],
+    ["羅氏大藥廠股份有限公司","PRODUCTOS ROCHE","ROCHE"],
+    ["瑞西法姆製藥有限公司","RECIPHARM"],
+    ["利潔時股份有限公司","RECKITT"],
+    ["雷科德製藥","RECORD"],
+    ["瑞克羅製藥","RECRO"],
+    ["愛爾康股份有限公司","S.A. ALCON"],
+    ["薩魯塔斯製藥","SALUTAS"],
+    ["山德士藥廠股份有限公司","SANDOZ"],
+    ["賽尼科製藥有限公司","SANICO"],
+    ["賽諾菲股份有限公司","SANOFI"],
+    ["參天製藥股份有限公司","SANTEN"],
+    ["澤井製藥股份有限公司","SAWAI"],
+    ["斯堪製藥","SCANPHARM"],
+    ["先靈製藥","SCHERING S.A."],
+    ["柴川富士膠囊","SHIBAKAWA"],
+    ["艾斯姆比科技","SMB TECHNOLOGY"],
+    ["齊格弗里德製藥","SIEGFRIED"],
+    ["武田藥品工業股份有限公司","TAKEDA"],
+    ["尼普洛股份有限公司","TOHOKU NIPRO"],
+    ["優時比製藥股份有限公司","UCB"],
+    ["維福爾製藥","VIFOR"],
+    ["世界醫藥","WORLD MEDICINE"],
+    ["惠氏製藥","WYETH"]
+  ];
+  const vendorShortAliases = {
+    "久泰": "久泰藥品股",
+    "瑞安": "瑞安大藥廠",
+    "歐帕": "歐帕生技醫",
+    "永勝藥": "永勝藥品工",
+    "晟德大": "晟德大藥廠",
+    "天義": "天義企業股",
+    "溫士頓": "溫士頓醫藥",
+    "嘉德": "嘉德藥品企",
+    "台田藥品": "台田藥品股",
+    "合誠化": "合誠化學製",
+    "南光化": "南光化學製",
+    "景德製": "景德製藥股",
+    "鹽野義": "鹽野義製藥",
+    "五洲製藥": "五洲製藥股",
+    "綠洲化": "綠洲化學工",
+    "台裕化學": "台裕化學製",
+    "井田製": "井田製藥工",
+    "永信藥": "永信藥品工",
+    "中國化": "中國化學製",
+    "健亞": "健亞生物科",
+    "生達化": "生達化學製",
+    "聯亞生": "聯亞生技開",
+    "利達製": "利達製藥股",
+    "大豐製": "大豐製藥股",
+    "禮來股份有限公司": "台灣禮來股"
+  };
+  const canonicalVendorName = (s)=>{
+    const raw=vendorSearchText(s)||"未標示廠商";
+    const alias=vendorAliases.find(([, ...prefixes])=>prefixes.some(p=>raw.startsWith(p)));
+    return alias ? alias[0] : (Object.prototype.hasOwnProperty.call(vendorShortAliases,raw) ? vendorShortAliases[raw] : raw);
+  };
+  const vendorKey = (s)=>[...canonicalVendorName(s)].slice(0,5).join("");
   const matchVendor = (r,q)=> !q || q==="(全部)" ||
-    searchText(r.廠商Key).includes(q) || searchText(r.廠商).includes(q);
+    vendorSearchText(r.廠商Key).includes(q) ||
+    vendorSearchText(r.廠商).includes(q) ||
+    vendorSearchText(canonicalVendorName(r.廠商)).includes(q);
   const matchDrug = (r,q)=> !q ||
     [r.藥代, r.健保碼, r.藥品, getSaved(nameMap,r,"")].some(v=>searchText(v).includes(q));
 
@@ -859,17 +982,18 @@ tr:nth-child(even) td{background:#f3f4f6}
   }
 
   function syncVendorDropdown(){
-    const value=searchText($("vendorSel").value);
-    const exact=[...vendorMap.keys()].find(k=>searchText(k)===value);
+    const value=vendorSearchText($("vendorSel").value);
+    const exact=[...vendorMap.keys()].find(k=>vendorSearchText(k)===value);
     $("vendorOptions").value=value ? (exact ?? "__manual__") : "";
+    return exact;
   }
 
   function applyFilters(){
     const q=searchText($("q").value);
-    const v=searchText($("vendorSel").value);
-    syncVendorDropdown();
+    const v=vendorSearchText($("vendorSel").value);
+    const exactVendor=syncVendorDropdown();
 
-    viewRows=rows.filter(r=>matchVendor(r,v) && matchDrug(r,q));
+    viewRows=rows.filter(r=>(exactVendor ? r.廠商Key===exactVendor : matchVendor(r,v)) && matchDrug(r,q));
 
     viewRows.sort(compareDrugCode);
 
@@ -1674,7 +1798,7 @@ tr:nth-child(even) td{background:#f3f4f6}
   let curVendorKey="";
 
   function renderVendorList(){
-    const kw = searchText($("vSearch").value);
+    const kw = vendorSearchText($("vSearch").value);
     const wrap = $("vList");
     wrap.innerHTML="";
 
